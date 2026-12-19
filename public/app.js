@@ -75,6 +75,13 @@ function modal(t, body) {
 function goto(view) {
   page = view === "campaign" && !p?.id ? "route" : view;
   tab = 0;
+  history.replaceState(
+    null,
+    "",
+    page === "home" || page === "explore"
+      ? location.pathname
+      : "#" + (p?.key || ""),
+  );
   dialog.close();
   render();
   scrollTo(0, 0);
@@ -295,14 +302,27 @@ function proofInfo(s) {
  <div class="line wraprow"><a href="/proof/${s.digest}" download>Descargar archivo</a>${btn("compare", "Comprobar archivo", "text")}</div>`;
 }
 function render() {
+  document.body.dataset.page = page;
+  $(".tools .sq").hidden = page === "home" || page === "explore";
+  $(".profiles").innerHTML =
+    icon("users-round") +
+    (page === "home" ? "Elegir perfil" : "Cambiar perfil");
+  $(".guide").hidden = page === "home";
   $("nav").innerHTML = [
-    ["campaign", "Campaña", "heart"],
-    ["route", "Mi proyecto", "graduation-cap"],
-    ["foundation", "Fundación", "landmark"],
+    ["home", "Inicio"],
+    ["explore", "Proyectos"],
+    ["tour:0", "Cómo funciona"],
   ]
-    .map(([id, t, n]) => btn(id, icon(n) + t, page === id ? "active" : ""))
+    .map(([a, t]) =>
+      btn(
+        a,
+        t,
+        page === a ? "active" : "",
+        page === a ? 'aria-current="page"' : "",
+      ),
+    )
     .join("");
-  main.innerHTML = { campaign, route, foundation }[page]();
+  main.innerHTML = { home, explore, campaign, route, foundation }[page]();
 }
 const field = (title, name, value = "", max = 65) =>
   `<label>${title}<input name="${name}" required maxlength="${max}" value="${esc(value)}"></label>`;
@@ -375,6 +395,18 @@ async function perform(action, b) {
     case "close":
       dialog.close();
       break;
+    case "profiles":
+      if (page !== "home") goto("home");
+      $("#profiles").scrollIntoView({
+        behavior: matchMedia("(prefers-reduced-motion: reduce)").matches
+          ? "instant"
+          : "smooth",
+        block: "center",
+      });
+      $("#profiles button").focus({ preventScroll: true });
+      break;
+    case "home":
+    case "explore":
     case "campaign":
     case "route":
     case "foundation":
@@ -869,7 +901,13 @@ async function init() {
     projects.find((x) => x.requests?.some((r) => r.status === "Pendiente")) ??
     projects.find((x) => x.provider === "trustless-work-v1") ??
     projects[0];
-  goto(p?.id ? "campaign" : "route");
+  goto(
+    location.hash && p?.key === location.hash.slice(1)
+      ? p.id
+        ? "campaign"
+        : "route"
+      : "home",
+  );
 }
 init().catch((e) => (main.textContent = e.message));
 
@@ -1025,4 +1063,53 @@ function signal(s) {
  <p>${r.good.map(esc).join(" · ") || "Sin coincidencias confirmadas."}</p>
  ${r.alerts.length ? "<ul>" + r.alerts.map((a) => "<li>" + esc(a) + "</li>").join("") + "</ul>" : ""}
  <small>Orientación automática. Comprueba el original. La fundación decide y tesorería paga.</small></section>`;
+}
+
+function home() {
+  const paths = [
+    [
+      "route",
+      "sprout",
+      "Tengo una organización",
+      "Aprende a formular tu proyecto y consigue apoyo para hacerlo realidad.",
+      "Comenzar",
+    ],
+    [
+      "explore",
+      "heart",
+      "Quiero donar",
+      "Descubre proyectos del Atlántico y sigue el destino de tu aporte.",
+      "Explorar proyectos",
+    ],
+    [
+      "foundation",
+      "landmark",
+      "Soy de la fundación",
+      "Acompaña a los colectivos, revisa evidencias y autoriza pagos.",
+      "Ir al panel",
+    ],
+  ];
+  return `<section class="welcome">
+ <div class="wrap scene">
+ <div class="copy">
+ <div class="eyebrow">${icon("leaf")} Renova Ritmo</div>
+ <h1>Hagamos crecer<br>las ideas de tu<br><em>comunidad<svg viewBox="0 0 360 20" preserveAspectRatio="none" aria-hidden="true"><path d="M4 16Q150 -4 354 10" stroke-width="7"/></svg></em></h1>
+ <p>Con Reciclando Sonrisas, las comunidades del Atlántico aprenden, consiguen apoyo y hacen realidad sus proyectos ambientales.</p>
+ ${btn("tour:0", icon("circle-play") + "Cómo funciona Renova", "watch")}
+ </div>
+ <div class="portrait"><img src="/equipo.webp" alt="Equipo de Reciclando Sonrisas reunido al aire libre" fetchpriority="high">
+ <svg class="rays" viewBox="0 0 90 92" aria-hidden="true"><path d="M70 42Q68 20 59 6M50 57L17 26M37 76L6 70" stroke-width="9"/></svg>
+ <svg class="scribble" viewBox="0 0 92 84" aria-hidden="true"><path d="M44 75C34 59 2 45 6 21C10 0 35 4 43 27C63 -4 90 7 84 30Q81 48 44 75Z" stroke-width="7"/></svg>
+ </div></div>
+ <svg class="shore" aria-hidden="true" viewBox="0 0 1440 88" preserveAspectRatio="none"><path fill="#bee6d4" d="M0 53Q185 95 650 58T1190 35T1440 15V88H0Z"/><path fill="#fff" d="M0 28C290 95 500 35 780 53S1150 93 1440 38V88H0Z"/></svg>
+ </section>
+ <section id="profiles" class="wrap">
+ <h2>¿Qué quieres hacer hoy?</h2>
+ <div class="doors">${paths.map(([a, n, t, d, l]) => btn(a, `<span class="token">${icon(n)}</span><strong>${t}</strong><span>${d}</span><b>${l}${icon("arrow-right")}</b>`, "door")).join("")}</div>
+ </section>`;
+}
+function explore() {
+  const live = projects.filter((x) => x.id);
+  return `<section class="center"><div class="eyebrow">${icon("heart")} Quiero donar</div>${heading("Proyectos del Atlántico", "Elige una campaña para conocer sus metas, sus entregas y el uso de los aportes de prueba.")}
+<div class="stack">${live.map((x) => btn("pick:" + x.key, `<span>${esc(x.name)}</span><strong>${esc(x.title)}</strong><span class="track"><span style="width:${(100 * x.raised) / x.goal}%"></span></span><span class="line">${cop(x.raised)} de ${cop(x.goal)} COP ${icon("arrow-right")}</span>`, "projectChoice box")).join("") || "<p>Aún no hay campañas publicadas.</p>"}</div></section>`;
 }

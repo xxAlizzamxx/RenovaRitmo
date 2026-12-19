@@ -13,30 +13,32 @@
       <div class="wrap bar">
         <button
           class="logo"
-          data-a="campaign"
-          aria-label="Renova Ritmo, inicio"
+          data-a="home"
+          aria-label="Reciclando Sonrisas, inicio"
         >
-          <span class="mark"><i></i><i></i><i></i><i></i><i></i></span
-          >Renova<span>Ritmo</span>
+          <img src="/sonrisas.webp" alt="Reciclando Sonrisas" />
         </button>
-        <nav></nav>
+        <nav aria-label="Principal"></nav>
         <div class="tools">
-          <button data-a="network" class="network">
-            <i></i>Stellar Testnet</button
-          ><button
+          <button
             data-a="projects"
             class="sq"
             aria-label="Cambiar de proyecto"
             title="Mis proyectos"
           ></button>
+          <button data-a="profiles" class="btn profiles"></button>
         </div>
       </div>
     </header>
-    <main class="wrap"></main>
+    <main class="wrap" tabindex="-1">
+      <p role="status">Cargando Renova Ritmo…</p>
+    </main>
     <button class="guide btn" data-a="tour:0">▷ Recorrido</button>
     <footer class="wrap">
-      <span>Renova Ritmo · Bloque Solidario</span
-      ><span>Demo en Stellar Testnet · Sin dinero real</span>
+      <span>Renova Ritmo · Prototipo para Reciclando Sonrisas</span>
+      <button class="network" data-a="network">
+        <i></i>Stellar Testnet · Sin dinero real
+      </button>
     </footer>
     <dialog aria-labelledby="modalTitle"></dialog>
     <div role="status" id="notice" hidden></div>
