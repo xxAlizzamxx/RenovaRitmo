@@ -141,6 +141,7 @@ function balance() {
  <div class="line">Liberado<strong>${cop(p.paid)}</strong></div><hr>
  <div class="line"><b>En custodia</b><strong>${cop(p.raised - p.paid)} COP</strong></div>
  ${btn("verify", icon("scan-line") + "Verificar en Stellar", "outline")}
+ <a class="mini" style="justify-content:center" href="/report?key=${p.key}" download>${icon("download")}Descargar informe verificable</a>
  </aside>`;
 }
 function campaign() {
@@ -155,7 +156,7 @@ function campaign() {
  ${heading(esc(p.title), esc(p.story))}
  <div class="funding"><div class="line"><div class="money"><span class="big">${cop(p.raised)}</span><small>de ${cop(p.goal)} COP</small></div><b class="percent">${pct}%</b></div>
  <div class="track"><div style="width:${pct}%"></div></div>
- <div class="line"><small class="mini">${icon("users")}${p.log.filter((e) => e.donation).length} aportes</small><small class="mini">${icon("shield-check")}Protegido por Stellar</small></div></div>
+ <div class="line"><small class="mini">${icon("users")}${p.log.filter((e) => e.donation).length} ${p.log.filter((e) => e.donation).length === 1 ? "aporte" : "aportes"}</small><small class="mini">${icon("shield-check")}Protegido por Stellar</small></div></div>
  <div class="row">${pct < 100 ? btn("donate", icon("heart") + "Hacer un aporte", "btn donate") : btn("history", icon("check") + "Meta cubierta · Ver aportes", "btn donate")}
  ${btn("share", icon("share-2"), "sq share", 'aria-label="Compartir campaña" title="Compartir campaña"')}</div>
  </div></section>
@@ -294,7 +295,8 @@ async function perform(action, b) {
           .map((x) =>
             btn(
               "pick:" + x.key,
-              esc(x.title || x.name) + (x.id ? "" : " · Formación"),
+              esc(x.title ? x.name + " · " + x.title : x.name) +
+                (x.id ? "" : " · Formación"),
               "choice " + (p?.key === x.key ? "selected" : ""),
             ),
           )
@@ -460,7 +462,7 @@ async function perform(action, b) {
         `<div>${badge(match ? "✓ El registro coincide" : "Hay diferencias", match ? "" : "warm")}</div>
   <p>Lectura directa del contrato en Stellar Testnet. Se comparan la meta, los aportes, los pagos y las huellas de evidencia.</p>
   ${["Recaudado", "Liberado", "En custodia"].map((t, j) => `<div class="line">${t}<b>${[state.raised, state.paid, state.raised - state.paid][j] / 10000} XLM</b></div>`).join("")}
-  <small>${state.proofs.length} evidencias aprobadas · ${state.pending ? "1 en revisión" : "0 pendientes"}</small>
+  <small>${state.proofs.length === 1 ? "1 evidencia aprobada" : state.proofs.length + " evidencias aprobadas"} · ${state.pending ? "1 en revisión" : "0 pendientes"}</small>
   <code>${p.id}</code>${explorer(p.id, "Abrir contrato en el explorador", "contract")}`,
       );
       break;
@@ -528,13 +530,11 @@ dialog.addEventListener("submit", (e) => {
       notice("Módulo completado");
     }
     if (action === "publish") {
-      const steps = fd
-        .getAll("cost")
-        .map((v, j) => ({
-          title: fd.getAll("titleStep")[j],
-          deliverable: fd.getAll("deliverable")[j],
-          amount: Number(v),
-        }));
+      const steps = fd.getAll("cost").map((v, j) => ({
+        title: fd.getAll("titleStep")[j],
+        deliverable: fd.getAll("deliverable")[j],
+        amount: Number(v),
+      }));
       await post({
         action,
         title: d.title,

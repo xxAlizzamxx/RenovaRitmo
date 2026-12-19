@@ -1,3 +1,4 @@
+import { report } from "./public/report.js";
 import { createServer } from "node:http";
 import { readFileSync, existsSync } from "node:fs";
 import { act, draft, projects, verify, check, sample } from "./lib/project.js";
@@ -48,6 +49,15 @@ createServer(async (req, res) => {
         return send(200, readFileSync(file), type);
       }
       if (path === "/api") return send(200, { projects, sample });
+      if (path === "/report") {
+        const p = projects.find((x) => x.key === url.searchParams.get("key"));
+        check(p?.id, "Publica el proyecto antes de descargar el informe.");
+        res.setHeader(
+          "Content-Disposition",
+          'attachment; filename="RenovaRitmo-informe.html"',
+        );
+        return send(200, Buffer.from(report(p)), "application/octet-stream");
+      }
       if (path === "/check") {
         const p = projects.find((x) => x.key === url.searchParams.get("key"));
         check(p?.id, "Sin contrato.");
@@ -57,11 +67,21 @@ createServer(async (req, res) => {
       if (/^\/proof\/[0-9a-f]{64}$/.test(path)) {
         const file = ".local/proofs/" + path.slice(7);
         if (existsSync(file)) {
+          const content = readFileSync(file);
+          const signature = content.subarray(0, 4).toString("hex");
+          const ext =
+            signature === "25504446"
+              ? "pdf"
+              : signature === "89504e47"
+                ? "png"
+                : signature.startsWith("ffd8ff")
+                  ? "jpg"
+                  : "txt";
           res.setHeader(
             "Content-Disposition",
-            'attachment; filename="evidencia.bin"',
+            'attachment; filename="evidencia.' + ext + '"',
           );
-          return send(200, readFileSync(file), "application/octet-stream");
+          return send(200, content, "application/octet-stream");
         }
       }
       return send(404, {});

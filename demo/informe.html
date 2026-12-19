@@ -1,0 +1,168 @@
+<!doctype html><html lang="es"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Renova Ritmo · Tambores para el cambio</title>
+  <style>
+  *{box-sizing:border-box}body{font:16px/1.5 system-ui;color:#12382d;background:#f9faf6;margin:0}
+  main{width:min(840px,93%);margin:36px auto}header,.line{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}
+  header{margin:16px 0 30px}header b{font-size:23px;letter-spacing:-1px}
+  i{background:#ffbe35;color:#103c30;padding:3px 11px;border-radius:9px;font-style:normal;margin-right:8px}
+  h1,h2,h3{line-height:1.14;letter-spacing:-.035em;margin:.55em 0;overflow-wrap:anywhere}
+  h1{font-size:clamp(36px,6vw,53px)}h2{margin:32px 0 16px}
+  article,section{padding:24px 28px;border-radius:20px;background:#fff;border:1px solid #dce5dc;margin:15px 0}
+  article{background:#074e3c;color:white}article p{color:#ddf6ea}
+  article strong{display:block;font-size:clamp(20px,3vw,30px);letter-spacing:-1px}
+  article .line{justify-content:space-between;padding:8px 0}
+  span{background:#def5e6;color:#005742;border-radius:30px;font-size:13px;padding:6px 12px;font-weight:700;display:inline-block}
+  p,small{color:#486258}a,.good{color:#00654e;font-weight:700}article a{color:#fff3c5}
+  code{display:block;overflow-wrap:anywhere;margin:10px 0;font-size:14px}
+  button{background:#ffbf38;border:0;color:#16382d;border-radius:12px;font:700 16px system-ui;cursor:pointer;padding:14px 22px}
+  button:disabled{opacity:.6}label,output{display:block;margin:15px 0 0;font-weight:700}
+  input{display:block;margin:8px 0;max-width:100%}
+  .bad{color:#b32613}article .good{color:#a8ffd7}article .bad{color:#ffc0ae}
+  @media(max-width:540px){article,section{padding:19px}.line{gap:16px}main{margin:20px auto}}
+  @media print{button,label,input{display:none}article,section{break-inside:avoid}article,article a,article p{color:#12382d}}
+  </style><main>
+  <header><b><i>♫</i>Renova Ritmo</b><span>Stellar Testnet · Demo</span></header>
+  <small>Tamboras del Atlántico · 19/12/2026, 11:03 a. m. · Bogotá</small>
+  <h1>Tambores para el cambio</h1><p>En Barranquilla, niñas y niños recogen residuos al ritmo de la cumbia. Con tu aporte tendrán tambores y sonido para llevar sus jornadas de reciclaje a más barrios.</p>
+  <article><div class="line"><div>Recaudado<strong>$650.000</strong></div><div>Liberado<strong>$500.000</strong></div><div>En custodia<strong>$150.000</strong></div></div>
+  <p>Valores ilustrativos en COP. Cada XLM de prueba representa 10.000 COP.</p>
+  <button id="check" data-raised="650000" data-paid="500000">Verificar movimientos en Stellar</button>
+  <output id="result" role="status"></output>
+  <p>Este informe refleja la fecha de descarga. La consulta contrasta los aportes, pagos y huellas de aprobación incluidos con el historial de Stellar.</p>
+  <a href="https://stellar.expert/explorer/testnet/contract/CBGJOVSH24IUTEWHLBQGC5MQIEEIG5EB3N657S4QC5M25K7IDGRBWNL2" target="_blank" rel="noreferrer">Abrir contrato ↗</a><code id="contract">CBGJOVSH24IUTEWHLBQGC5MQIEEIG5EB3N657S4QC5M25K7IDGRBWNL2</code></article>
+  <h2>Hitos de pago</h2><section data-tx="7f69d0319f0dacf053b725e97d725139e930e152d0ace9cc4176544b3d13e96c" data-amount="500000" data-digest="7b28f90ea79a18cffed7bb6ec9412b43968733dc03eba767dea9c182cac21b0b" data-index="0">
+   <span>Pago liberado</span>
+   <h3>1. Compra de tambores · $500.000</h3>
+   <p>Factura y entrega de dos tambores al colectivo.</p>
+   <a rel="noreferrer" target="_blank" href="https://stellar.expert/explorer/testnet/tx/7f69d0319f0dacf053b725e97d725139e930e152d0ace9cc4176544b3d13e96c">Ver pago en Stellar ↗</a><p>Huella SHA-256 aprobada</p><code>7b28f90ea79a18cffed7bb6ec9412b43968733dc03eba767dea9c182cac21b0b</code>
+   <label>Comparar un archivo con la huella<input type="file" data-proof="7b28f90ea79a18cffed7bb6ec9412b43968733dc03eba767dea9c182cac21b0b"></label>
+   <small>El archivo se analiza en tu dispositivo. Su contenido permanece aquí.</small><output></output>
+   </section><section >
+   <span>Sin pago</span>
+   <h3>2. Equipo de sonido · $250.000</h3>
+   <p>Comprobante de compra y prueba del parlante portátil.</p>
+
+   </section><section >
+   <span>Sin pago</span>
+   <h3>3. Primera jornada de reciclaje · $250.000</h3>
+   <p>Informe de logística, transporte y kilos recuperados.</p>
+
+   </section><h2>Aportes</h2><section><div class="line" data-tx="2f76ac5a6bc1904a612a8d29b28de671535cbb41e31ca2af06f34f61dfa582fa" data-amount="650000">
+  <a rel="noreferrer" target="_blank" href="https://stellar.expert/explorer/testnet/tx/2f76ac5a6bc1904a612a8d29b28de671535cbb41e31ca2af06f34f61dfa582fa">19/12/2026, 10:56 a. m. ↗</a><b>$650.000</b></div></section>
+  <small>Prototipo para Bloque Solidario · Sin dinero real ni validez tributaria.</small>
+  </main><script>(function verifyReport() {
+  const hex = (bytes) =>
+    Array.from(new Uint8Array(bytes), (n) =>
+      n.toString(16).padStart(2, "0"),
+    ).join("");
+  const bytes = (s) => Uint8Array.from(atob(s), (c) => c.charCodeAt(0));
+  const contract = document.querySelector("#contract").textContent;
+  document.querySelectorAll("input[type=file]").forEach((input) => {
+    input.onchange = async () => {
+      const file = input.files[0];
+      if (!file) return;
+      const output = input.closest("section").querySelector("output");
+      try {
+        const digest = hex(
+          await crypto.subtle.digest("SHA-256", await file.arrayBuffer()),
+        );
+        const match = digest === input.dataset.proof;
+        output.textContent = match
+          ? "✓ El archivo coincide con la huella del informe."
+          : "El archivo es diferente. Verifica el soporte original.";
+        output.className = match ? "good" : "bad";
+      } catch {
+        output.textContent =
+          "Este navegador no permite calcular la huella localmente.";
+      }
+    };
+  });
+  document.querySelector("#check").onclick = async function () {
+    const result = document.querySelector("#result");
+    this.disabled = true;
+    result.textContent = "Consultando Horizon en Stellar Testnet…";
+    result.className = "";
+    try {
+      const hashes = new Set();
+      let raised = 0,
+        paid = 0;
+      const rows = [...document.querySelectorAll("[data-tx]")];
+      for (const row of rows) {
+        const { tx, amount, index, digest } = row.dataset;
+        if (!/^[a-f0-9]{64}$/.test(tx) || hashes.has(tx))
+          throw Error("invalid");
+        hashes.add(tx);
+        const res = await fetch(
+          "https://horizon-testnet.stellar.org/transactions/" +
+            tx +
+            "/operations",
+          { signal: AbortSignal.timeout(14000) },
+        );
+        if (!res.ok) throw Error("network");
+        const ops = (await res.json())._embedded.records;
+        const op = ops[0];
+        if (
+          ops.length !== 1 ||
+          !op.transaction_successful ||
+          op.transaction_hash !== tx ||
+          op.asset_balance_changes?.length !== 1
+        )
+          throw Error("invalid");
+        const transfer = op.asset_balance_changes[0];
+        const xlm = Number(amount) / 10000;
+        if (
+          transfer.asset_type !== "native" ||
+          transfer.type !== "transfer" ||
+          transfer.amount !== xlm.toFixed(7)
+        )
+          throw Error("invalid");
+        // Horizon returns the method and arguments as base64-encoded ScVals.
+        const params = op.parameters;
+        if (digest) {
+          if (
+            transfer.from !== contract ||
+            params[1].value !== "AAAADwAAAAZyZXZpZXcAAA==" ||
+            params[2].type !== "U32" ||
+            new DataView(bytes(params[2].value).buffer).getUint32(4) !==
+              Number(index) ||
+            params[3].type !== "Bytes" ||
+            hex(bytes(params[3].value).slice(8)) !== digest ||
+            params[4].value !== "AAAAAAAAAAE="
+          )
+            throw Error("invalid");
+          paid += Number(amount);
+        } else {
+          if (
+            transfer.to !== contract ||
+            params[1].value !== "AAAADwAAAAZkb25hdGUAAA=="
+          )
+            throw Error("invalid");
+          raised += Number(amount);
+        }
+      }
+      if (!rows.length) throw Error("empty");
+      if (
+        raised !== Number(this.dataset.raised) ||
+        paid !== Number(this.dataset.paid)
+      )
+        throw Error("invalid");
+      result.className = "good";
+      result.textContent =
+        "✓ Stellar confirmó los movimientos incluidos. Entraron " +
+        raised / 10000 +
+        " XLM y se liberaron " +
+        paid / 10000 +
+        " XLM.";
+    } catch (e) {
+      result.className = "bad";
+      result.textContent =
+        e.message === "invalid"
+          ? "Hay diferencias con Stellar. Revisa las transacciones."
+          : e.message === "empty"
+            ? "Todavía no hay movimientos de dinero."
+            : "No se pudo verificar. Revisa tu conexión o la disponibilidad del historial de Testnet.";
+    } finally {
+      this.disabled = false;
+    }
+  };
+})()</script></html>
