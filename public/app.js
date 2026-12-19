@@ -72,11 +72,19 @@ function modal(t, body) {
   dialog.scrollTop = 0;
 }
 function goto(view) {
-  page = view;
+  page = view === "campaign" && !p?.id ? "route" : view;
   tab = 0;
   dialog.close();
   render();
   scrollTo(0, 0);
+  if (!matchMedia("(prefers-reduced-motion: reduce)").matches)
+    main.animate(
+      [
+        { opacity: 0.2, transform: "translateY(8px)" },
+        { opacity: 1, transform: "none" },
+      ],
+      250,
+    );
 }
 async function api(url, options) {
   const res = await fetch(url, options);
@@ -114,11 +122,15 @@ function twSummary() {
 function step(s, i) {
   const ready = (multi() || i === pending()) && p.raised - p.paid >= s.amount;
   const state = s.released
-    ? badge(icon("check") + "Liberado")
+    ? badge(icon("lock-keyhole-open") + "Liberado")
     : s.digest
       ? badge(s.approved ? "Aprobado" : "En revisión", "warm")
       : ready
-        ? badge(s.note ? "Por corregir" : "Listo para evidencia", "warm")
+        ? badge(
+            icon("lock-keyhole-open") +
+              (s.note ? "Por corregir" : "Listo para evidencia"),
+            "warm",
+          )
         : badge(icon("lock-keyhole") + "En espera", "gray");
   return `<details ${i === pending() ? "open" : ""}><summary>
  <div class="row"><span class="round">${icon(["drum", "speaker", "recycle"][i] || "flag")}</span>
@@ -163,10 +175,13 @@ function balance() {
 }
 function campaign() {
   if (!p?.id) return route();
-  const pct = +((100 * p.raised) / p.goal).toFixed(2);
-  return `<section class="hero">
+  const pct =
+    p.raised === p.goal
+      ? 100
+      : Math.min(99.99, +((100 * p.raised) / p.goal).toFixed(2));
+  return `<div class="line wraprow intro">${btn("journey", icon("route") + "Cómo funciona", "text")}${btn("new", icon("plus") + "Crear proyecto", "outline")}</div><section class="hero">
  <div class="art"><img src="/tambores.png" alt="Tambores, maraca y un parlante entre hojas y botellas reciclables">
- ${badge("<i></i>" + (pct === 100 ? "Meta alcanzada" : "En recaudación"))}</div>
+ ${badge("<i></i>" + (p.raised === p.goal ? "Meta alcanzada" : "En recaudación"))}</div>
  <div class="heroText"><div class="meta">
  ${btn("sealInfo", icon("badge-check") + "Sello Renova", "pill")}
  <span>${icon("map-pin")}Barranquilla, CO</span></div>
@@ -174,12 +189,12 @@ function campaign() {
  <div class="funding"><div class="line"><div class="money"><span class="big">${cop(p.raised)}</span><small>de ${cop(p.goal)} COP</small></div><b class="percent">${pct}%</b></div>
  <div class="track"><div style="width:${pct}%"></div></div>
  <div class="line"><small class="mini">${icon("users")}${p.log.filter((e) => e.donation).length} ${p.log.filter((e) => e.donation).length === 1 ? "aporte" : "aportes"}</small><small class="mini">${icon("shield-check")}${multi() ? "Trustless Work" : "Protegido por Stellar"}</small></div></div>
- <div class="row">${pct < 100 ? btn("donate", icon("heart") + "Hacer un aporte", "btn donate") : btn("history", icon("check") + "Meta cubierta · Ver aportes", "btn donate")}
+ <div class="row">${p.raised < p.goal ? btn("donate", icon("heart") + "Hacer un aporte", "btn donate") : btn("party", icon("party-popper") + "Celebrar meta", "btn donate")}
  ${btn("share", icon("share-2"), "sq share", 'aria-label="Compartir campaña" title="Compartir campaña"')}</div>
  </div></section>
  <section class="grid" id="details"><div>
  <div class="tabs">${["Hitos y evidencias", "Movimientos", "Organización"].map((x, i) => btn("tab:" + i, x, i === tab ? "active" : "")).join("")}</div>
- <div class="stack">${[() => p.steps.map(step).join(""), historyView, profile][tab]()}</div>
+ <div class="stack pane">${[() => p.steps.map(step).join(""), historyView, profile][tab]()}</div>
  </div>${balance()}</section>`;
 }
 function profile() {
@@ -190,11 +205,14 @@ function profile() {
 }
 function route() {
   return `<section class="center"><div class="line wraprow">${badge("Organización")} ${btn("new", icon("plus") + "Nuevo proyecto", "outline")}</div>
- ${!p ? heading("Ruta Renova", "Crea un proyecto para iniciar tu formación.") : heading(esc(p.name), "Completa la formación para solicitar el Sello Renova a Reciclando Sonrisas.")}
+ ${!p ? heading("Ruta Renova", "Crea un proyecto para iniciar tu formación.") : heading(esc(p.name), p.id ? "Tu campaña está publicada. Consulta los pagos o sube los soportes de cada hito." : "Prepara tu presupuesto y completa la formación. Con el sello podrás publicar.")}
  ${
    !p
      ? ""
-     : `<div class="box stack"><div class="line"><h2>Ruta Renova</h2><strong>${p.lessons.length} de 3 módulos</strong></div>
+     : `<div class="box stack"><h2>${p.id ? esc(p.title) : "Plan de campaña"}</h2>
+${p.id ? btn("campaign", "Gestionar campaña y evidencias") : btn("publish", p.sealed ? "Revisar y publicar proyecto" : "Definir meta, presupuesto e hitos")}
+${btn("journey", "Cómo funciona Stellar", "text")}</div>
+<div class="box stack"><div class="line"><h2>Ruta Renova</h2><strong>${p.lessons.length} de 3 módulos</strong></div>
  <div class="track"><div style="width:${(p.lessons.length * 100) / 3}%"></div></div>
  ${lessons
    .map(
@@ -206,7 +224,7 @@ function route() {
    )
    .join("")}</div>
  <div class="box stack"><div class="row">${icon("badge-check")}<h3>${p.sealed ? "Sello Renova otorgado" : "Habilitación por la fundación"}</h3></div>
- ${p.id ? btn("campaign", "Gestionar campaña y evidencias") : p.sealed ? btn("publish", "Crear campaña") : p.lessons.length === 3 ? btn("foundation", "Ir a Fundación para emitir sello") : "<p>El sello se habilita al terminar los módulos.</p>"}</div>`
+ ${p.id ? badge("Publicado") : p.sealed ? badge("Publicación habilitada") : p.lessons.length === 3 ? btn("foundation", "Ir a Fundación para emitir sello") : "<p>El sello se habilita al terminar los módulos.</p>"}</div>`
  }
  </section>`;
 }
@@ -255,7 +273,7 @@ function foundation() {
  ${balance()}<h2>Registro de operaciones</h2>${historyView()}</div>`
      : p.sealed
        ? '<div class="box">' +
-         btn("route", "Volver a la organización") +
+         btn("publish", "Revisar y publicar proyecto") +
          "</div>"
        : ""
  }</section>`;
@@ -267,7 +285,7 @@ function proofInfo(s) {
 function render() {
   $("nav").innerHTML = [
     ["campaign", "Campaña", "heart"],
-    ["route", "Ruta Renova", "graduation-cap"],
+    ["route", "Mi proyecto", "graduation-cap"],
     ["foundation", "Fundación", "landmark"],
   ]
     .map(([id, t, n]) => btn(id, icon(n) + t, page === id ? "active" : ""))
@@ -287,7 +305,7 @@ function form(title, action, content, label) {
   );
 }
 function milestone(s = {}) {
-  return `<div class="hint stack budget">${field("Nombre del hito", "titleStep", s.title)}${num("Presupuesto en COP", "cost", s.amount || "")}${field("Entregable verificable", "deliverable", s.deliverable, 220)}${btn("remove", "Quitar hito", "text mini")}</div>`;
+  return `<div class="hint stack budget">${field("Nombre del hito", "titleStep", s.title)}${num("Presupuesto en COP", "cost", esc(s.amount || ""))}${field("Entregable verificable", "deliverable", s.deliverable, 220)}${btn("remove", "Quitar hito", "text mini")}</div>`;
 }
 async function compare(hex) {
   const res = await fetch("/proof/" + hex);
@@ -315,12 +333,37 @@ async function perform(action, b) {
     case "tab":
       tab = i;
       render();
+      $(".tabs .active").focus({ preventScroll: true });
       break;
     case "history":
       goto("campaign");
       tab = 1;
       render();
       $("#details").scrollIntoView();
+      break;
+    case "party":
+      if (p.raised === p.goal) {
+        modal(
+          "Meta alcanzada",
+          btn("history", "Ver aportes") +
+            btn("close", "Volver a los hitos", "outline"),
+        );
+        celebrate(
+          "¡Lo logramos!",
+          cop(p.raised) +
+            " COP de prueba recaudados. Cada pago requiere evidencia y aprobación.",
+          true,
+        );
+      }
+      break;
+    case "journey":
+      modal(
+        "Del proyecto al pago",
+        journey() +
+          (p?.id
+            ? btn("verify", "Verificar en Stellar")
+            : btn("route", "Mi proyecto")),
+      );
       break;
     case "network":
       modal(
@@ -336,7 +379,7 @@ async function perform(action, b) {
             btn(
               "pick:" + x.key,
               esc(x.title ? x.name + " · " + x.title : x.name) +
-                (x.id ? "" : " · Formación"),
+                (x.id ? "" : x.sealed ? " · Con sello" : " · Borrador"),
               "choice " + (p?.key === x.key ? "selected" : ""),
             ),
           )
@@ -354,7 +397,7 @@ async function perform(action, b) {
         "create",
         field("Nombre del colectivo", "name", "", 55) +
           "<small>Usa un nombre ficticio. Cada proyecto inicia su propia ruta de formación.</small>",
-        "Iniciar formación",
+        "Continuar al presupuesto",
       );
       break;
     case "lesson": {
@@ -375,36 +418,58 @@ async function perform(action, b) {
     }
     case "seal":
       await post({ action: a });
-      notice("Sello otorgado. Ya puedes publicar.");
+      modal(
+        "Sello Renova otorgado",
+        btn("publish", "Revisar y publicar proyecto"),
+      );
+      celebrate(
+        "¡Publicación habilitada!",
+        "Revisa tu presupuesto antes de publicar.",
+      );
       break;
     case "sealInfo":
       modal("Sello Renova", profile());
       break;
     case "publish":
     case "sample": {
-      const d = a === "sample" ? sample : { steps: [{}] };
+      const d =
+        a === "sample"
+          ? sample
+          : JSON.parse(localStorage.getItem(planKey()) || "null") || {
+              steps: [{}],
+            };
       form(
-        "Crear campaña",
+        "Plan de campaña",
         "publish",
-        btn("sample", "Cargar ejemplo de tambores", "text") +
+        `<small>Se guarda automáticamente en este navegador. ${p.sealed ? "Al publicar se fijan los montos en Stellar." : "Para publicar necesitas el Sello Renova."}</small>` +
+          (!d.title
+            ? btn("sample", "Cargar ejemplo de tambores", "text")
+            : "") +
           field("Título", "title", d.title) +
           area("Historia", "story", d.story, 360) +
-          num("Meta en COP", "goal", d.goal || "") +
+          num("Meta en COP", "goal", esc(d.goal || "")) +
           '<h3>Hitos de pago</h3><div class="stack" id="steps">' +
           d.steps.map(milestone).join("") +
           "</div>" +
           btn("add", icon("plus") + "Añadir hito", "outline") +
+          '<output class="hint" id="total"></output>' +
           "<small>Trustless Work Multi-Release V1 · Cada hito se aprueba y paga por separado. El contrato descuenta un 0,3 % al liberar fondos de prueba.</small>",
-        "Publicar en Stellar Testnet",
+        p.sealed
+          ? "Publicar en Stellar Testnet"
+          : "Guardar y seguir a formación",
       );
+      updatePlan();
       break;
     }
     case "add":
       if ($("#steps").children.length < 8)
         $("#steps").insertAdjacentHTML("beforeend", milestone());
+      updatePlan();
+      $("#steps").lastElementChild.querySelector("input").focus();
       break;
     case "remove":
       if ($("#steps").children.length > 1) b.closest(".budget").remove();
+      updatePlan();
       break;
     case "donate": {
       const left = p.goal - p.raised;
@@ -421,7 +486,7 @@ async function perform(action, b) {
     )
     .join("")}</div>
   ${num("Monto en COP", "amount", Math.min(50000, left), left)}
-  <label>Cuenta de prueba<select name="source"><option value="donor">Donante verificado</option><option value="foundation">Fundación</option></select></label>
+  <small>Identidad y origen de fondos sin verificar. Esta demo solo admite XLM de prueba.</small><label>Cuenta de prueba<select name="source"><option value="donor">Donante de prueba</option><option value="foundation">Fundación</option></select></label>
   <div class="hint"><b id="xlm"></b> · Stellar Testnet<br>1 XLM de prueba = 10.000 COP. Sin dinero real.</div>`,
         "Confirmar aporte de prueba",
       );
@@ -440,10 +505,14 @@ async function perform(action, b) {
       modal(
         "Certificado de donación",
         `<h3>Reciclando Sonrisas · Demo</h3><p>Se registró un aporte de prueba para ${esc(p.title)}.</p>
-  <strong class="big">${cop(e.amount)} COP</strong><p>${e.amount / 10000} XLM de prueba · ${time(e.date)}</p><small>Transacción en Stellar Testnet</small><code>${e.hash}</code>${explorer(e.hash, "Ver en Stellar")}<small>Comprobante de demostración sin validez tributaria.</small>${btn("print", icon("printer") + "Imprimir o guardar PDF")}${btn("history", "Ver movimientos", "text")}`,
+  <strong class="big">${cop(e.amount)} COP</strong><p>${e.amount / 10000} XLM de prueba · ${time(e.date)}</p><small>Transacción en Stellar Testnet</small><code title="${e.hash}">${e.hash.slice(0, 10)}…${e.hash.slice(-10)}</code>${btn("copy:" + i, "Copiar identificador completo", "text")}${explorer(e.hash, "Ver en Stellar")}<small>Comprobante de demostración sin validez tributaria.</small>${btn("print", icon("printer") + "Imprimir o guardar PDF")}${btn("history", "Ver movimientos", "text")}`,
       );
       break;
     }
+    case "copy":
+      await navigator.clipboard.writeText(p.log[i].hash);
+      b.textContent = "Identificador copiado";
+      break;
     case "print":
       window.print();
       break;
@@ -498,6 +567,18 @@ async function perform(action, b) {
         index: i,
         digest: s.digest,
       });
+      if (!approve) {
+        modal(
+          "Pago confirmado",
+          explorer(p.steps[i].released, "Ver pago en Stellar") +
+            btn("campaign", "Volver a campaña"),
+        );
+        celebrate(
+          "¡Pago liberado!",
+          s.title + " · " + cop(s.amount) + " COP de prueba",
+        );
+        break;
+      }
       notice(
         approve
           ? "Aprobación confirmada. El saldo sigue en custodia."
@@ -564,6 +645,7 @@ async function run(b, fn) {
   const err = $("dialog .error");
   if (err) err.hidden = true;
   b.disabled = true;
+  b.setAttribute("aria-busy", "true");
   const slow = setTimeout(() => {
     b.textContent = "Consultando Stellar…";
   }, 480);
@@ -579,6 +661,7 @@ async function run(b, fn) {
     clearTimeout(slow);
     if (b.textContent === "Consultando Stellar…") b.innerHTML = original;
     b.disabled = false;
+    b.removeAttribute("aria-busy");
     busy = false;
   }
 }
@@ -599,12 +682,19 @@ dialog.addEventListener("submit", (e) => {
     if (action === "create") {
       await post({ action, name: d.name });
       goto("route");
+      await perform("publish");
     }
     if (action === "lesson") {
       await post({ action, id: Number(id), answer: Number(d.answer) });
       notice("Módulo completado");
     }
     if (action === "publish") {
+      updatePlan();
+      if (!p.sealed) {
+        goto("route");
+        notice("Plan guardado en este navegador");
+        return;
+      }
       const steps = fd.getAll("cost").map((v, j) => ({
         title: fd.getAll("titleStep")[j],
         deliverable: fd.getAll("deliverable")[j],
@@ -617,11 +707,32 @@ dialog.addEventListener("submit", (e) => {
         goal: Number(d.goal),
         steps,
       });
+      localStorage.removeItem(planKey());
       goto("campaign");
     }
     if (action === "donate") {
+      const before = p.raised;
       await post({ action, amount: Number(d.amount), source: d.source });
       await perform("receipt:0");
+      const unlocked = p.steps.filter(
+        (s, j) =>
+          !s.released &&
+          !s.digest &&
+          (multi() || j === pending()) &&
+          before - p.paid < s.amount &&
+          p.raised - p.paid >= s.amount,
+      );
+      if (p.raised === p.goal || unlocked.length)
+        celebrate(
+          p.raised === p.goal
+            ? "¡Lo logramos! Meta alcanzada"
+            : "¡Hito disponible!",
+          unlocked.length
+            ? "Ya puedes subir evidencia para " +
+                unlocked.map((s) => s.title).join(", ")
+            : "Los fondos siguen protegidos hasta su liberación.",
+          p.raised === p.goal,
+        );
     }
     if (action === "submit") {
       if (d.file.size > 2000000) throw Error("El archivo supera los 2 MB.");
@@ -657,3 +768,77 @@ async function init() {
   goto(p?.id ? "campaign" : "route");
 }
 init().catch((e) => (main.textContent = e.message));
+
+function journey() {
+  return `<div class="hint stack"><b>1 · Prepara tu proyecto</b><p>En Mi proyecto, define la meta y reparte el presupuesto entre entregables. Completa los tres módulos. Reciclando Sonrisas concede el sello en la app de prueba.</p>
+<b>2 · Publica y recibe aportes</b><p>Al publicar una campaña nueva, Trustless Work crea un contrato en Stellar con el monto de cada hito. Los aportes en XLM de prueba quedan en custodia.</p>
+<b>3 · Demuestra la entrega</b><p>Sube el soporte en Hitos y evidencias. El archivo queda en este equipo. Stellar registra su huella para detectar cambios. La fundación revisa si cumple.</p>
+<b>4 · Libera cada pago</b><p>En las nuevas campañas, la fundación aprueba y tesorería firma por separado. Alcanzar la meta no paga automáticamente. Consulta cada transacción en Movimientos.</p><b>¿Qué acredita Stellar?</b><p>Permite rastrear las operaciones de las cuentas. En esta demo el sello se simula y no verificamos la identidad de los donantes ni el origen de sus fondos.</p></div>`;
+}
+const planKey = () => "plan-" + p.key;
+function updatePlan() {
+  const form = $('form[data-action="publish"]');
+  if (!form) return;
+  if (form.querySelector("[name=title]").value)
+    form.querySelector('[data-a="sample"]')?.remove();
+  const { title, story, goal } = Object.fromEntries(new FormData(form));
+  const steps = Array.from(form.querySelectorAll(".budget"), (row, i) => {
+    row.querySelector("button").hidden = $("#steps").children.length === 1;
+    return {
+      title: row.querySelector("[name=titleStep]").value,
+      amount: row.querySelector("[name=cost]").value,
+      deliverable: row.querySelector("[name=deliverable]").value,
+    };
+  });
+  const diff = Number(goal) - steps.reduce((n, s) => n + Number(s.amount), 0);
+  $("#total").textContent = !goal
+    ? "Introduce tu meta en pesos"
+    : diff > 0
+      ? "Falta asignar " + cop(diff)
+      : diff < 0
+        ? "Excedes la meta en " + cop(-diff)
+        : "✓ Presupuesto completo · " + cop(Number(goal));
+  form.querySelector("button:not([type])").disabled = !!diff;
+  localStorage.setItem(
+    planKey(),
+    JSON.stringify({ title, story, goal, steps }),
+  );
+}
+dialog.addEventListener("input", updatePlan);
+
+function celebrate(title, detail, party = false) {
+  dialog
+    .querySelector(".stack")
+    .insertAdjacentHTML(
+      "afterbegin",
+      `<div class="hint win" role="status"><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M9 16V10a7 7 0 0 1 14 0v6" fill="none" stroke="currentColor" stroke-width="3"/><rect x="5" y="14" width="22" height="16" rx="4" fill="currentColor"/><circle cx="16" cy="21" r="2" fill="white"/></svg><h3>${esc(title)}</h3><p>${esc(detail)}</p></div>`,
+    );
+  if (!party || matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+  const layer = document.createElement("div");
+  layer.className = "party";
+  dialog.append(layer);
+  for (let i = 0; i < 90; i++) {
+    const bit = document.createElement("span");
+    layer.append(bit);
+    bit.style.background = ["#ffbe35", "#ff693d", "#12ac83", "#8668ec"][i % 4];
+    bit.style.left = Math.random() * 100 + "%";
+    bit.animate(
+      [
+        { transform: "translateY(-20px)" },
+        {
+          transform:
+            "translate(" +
+            (Math.random() * 200 - 100) +
+            "px,105vh) rotate(730deg)",
+          opacity: 0.3,
+        },
+      ],
+      {
+        duration: 1500 + Math.random() * 1100,
+        delay: Math.random() * 450,
+        fill: "both",
+      },
+    );
+  }
+  setTimeout(() => layer.remove(), 3200);
+}

@@ -868,3 +868,97 @@ dialog .stack > code {
     gap: 6px;
   }
 }
+.intro {
+  margin-bottom: 16px;
+}
+.win {
+  text-align: center;
+}
+.win svg {
+  width: 48px;
+  height: 48px;
+  margin: 6px auto;
+  color: var(--green);
+  overflow: visible;
+}
+.win path {
+  transform-origin: 9px 15px;
+  transform: rotate(-35deg);
+}
+.party {
+  position: fixed;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+  z-index: 90;
+}
+.party span {
+  position: absolute;
+  width: 8px;
+  height: 14px;
+  border-radius: 2px;
+  top: 0;
+}
+#total {
+  position: sticky;
+  bottom: 0;
+  background: var(--mint);
+  font-weight: 700;
+}
+@keyframes appear {
+  from {
+    opacity: 0;
+    transform: translateY(7px);
+  }
+}
+@keyframes unlock {
+  0%,
+  25% {
+    transform: rotate(0);
+  }
+  70% {
+    transform: rotate(-53deg);
+  }
+}
+@keyframes breathe {
+  to {
+    opacity: 0.5;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .pane,
+  dialog[open] > .stack,
+  details[open] .inner,
+  .budget {
+    animation: appear 0.26s ease-out;
+  }
+  .win path {
+    animation: unlock 1s ease-in-out;
+  }
+  button[aria-busy="true"] {
+    animation: breathe 0.6s alternate infinite;
+  }
+  button {
+    transition:
+      background-color 0.18s,
+      color 0.18s,
+      transform 0.18s;
+  }
+  button:active {
+    transform: scale(0.98);
+  }
+}
+@media print {
+  .party {
+    display: none;
+  }
+}
+@media (max-width: 420px) {
+  .intro button {
+    font-size: 13px;
+    padding: 9px 6px;
+  }
+  nav button {
+    font-size: 13px;
+  }
+}
