@@ -91,7 +91,7 @@ En Fundación → Revisión de evidencias se muestran coincidencias, alertas y m
 
 Por defecto la lectura se hace en el equipo con OCR en español, texto plano o texto extraíble de las primeras cuatro páginas PDF. Se comparan palabras del hito, total en COP y fecha de emisión desde el día de publicación en Bogotá. Un PDF escaneado puede requerir revisión manual. La lectura local no confirma el objeto ni la calidad visual.
 
-Para activar visión, configura GEMINI_API_KEY en el entorno del servidor y opcionalmente GEMINI_MODEL (por defecto gemini-2.5-flash). Reinicia con npm start. La casilla de consentimiento, desmarcada de inicio, permite enviar archivo, título y entregable a Gemini. La clave nunca se envía al navegador. Si falla la consulta se indica la revisión local. El código es estable por hito y no garantiza presencia física ni descarta montajes.
+Para activar visión, configura GEMINI_API_KEY en el entorno del servidor y opcionalmente GEMINI_MODEL (por defecto gemini-3.5-flash-lite). Reinicia con npm start. La casilla de consentimiento, desmarcada de inicio, permite enviar archivo, título y entregable a Gemini. La clave nunca se envía al navegador. Si falla la consulta se indica la revisión local. El código es estable por hito y no garantiza presencia física ni descarta montajes.
 
 El escrow se opera directamente con Soroban RPC. En la entrega solo se registra la huella junto con el estado del hito. Las devoluciones para corrección de Trustless Work permanecen en la app. Ningún resultado del semáforo llama a aprobación o desembolso.
 
@@ -107,3 +107,12 @@ Cada perfil nuevo acompaña un proyecto. En **Mi proyecto** se guardan municipio
 5. Tras la aprobación, vuelve al colectivo y confirma la publicación del plan revisado en Testnet.
 
 Los archivos quedan en .local/acreditaciones, fuera de Git, Stellar y el análisis de evidencias. La app comprueba el formato básico y la integridad del archivo. La autenticidad requiere revisión humana. La demo local mantiene perfiles compartidos y archivos sin cifrado en disco. Usa exclusivamente datos ficticios.
+
+## Coach Renova y visión opcional
+
+La demo funciona sin clave. En **Mi proyecto → Escuela Renova**, guarda las tres prácticas y pulsa **Revisar mis prácticas**. El Coach devuelve tres puntajes, recomendaciones y una pregunta. La fundación ve la evaluación al recibir la solicitud. Cambiar una respuesta invalida la evaluación anterior.
+
+- **Reglas locales**. Cada módulo tiene tres comprobaciones de texto o cálculo con el mismo peso. La invitación se contrasta con el plan, la prueba con el hito seleccionado y el registro con el primer pago. Se señalan importes incompatibles y entregas repetidas. Una discrepancia entre la cifra anunciada y la meta limita marketing a 67 puntos. Estas reglas pueden interpretar mal un recaudo parcial.
+- **Gemini opcional**. Copia .env.example a .env si todavía no existe. Define GEMINI_API_KEY en el archivo local del servidor y reinicia con npm start. Cambia GEMINI_MODEL si tu cuenta requiere otro modelo compatible con texto, PDF, imagen y JSON estructurado. No subas credenciales a GitHub.
+- **Consentimiento por operación**. Para el Coach se envían el plan y las tres prácticas. Para el semáforo se envían la imagen o PDF, el tipo de soporte y la descripción del hito. El código esperado, el monto y la fecha se comparan en el servidor. Los documentos de acreditación quedan excluidos. Cada envío autorizado puede consumir cuota. Usa solo material ficticio sin datos personales.
+- **Si el servicio falla**, la aplicación indica que usó análisis local. Las pruebas automáticas simulan las respuestas externas sin usar cuota. El umbral orientativo de 70 por módulo no es un requisito para solicitar el sello. Ninguna evaluación otorga sellos, autentica documentos ni ejecuta pagos.
