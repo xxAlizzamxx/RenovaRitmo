@@ -1015,3 +1015,38 @@ footer.wrap {
     display: none;
   }
 }
+.signal {
+  background: white;
+  padding: 18px;
+  border-radius: 18px;
+  border-left: 5px solid var(--light);
+  gap: 10px;
+}
+.signal.green {
+  --light: #008554;
+}
+.signal.yellow {
+  --light: #f8b316;
+}
+.signal.red {
+  --light: #d73828;
+}
+.signal strong span {
+  display: inline-block;
+  width: 13px;
+  height: 13px;
+  border-radius: 50%;
+  margin-right: 9px;
+  background: var(--light);
+}
+.signal ul {
+  margin: 0;
+  padding-left: 20px;
+  font-size: 14px;
+}
+.challenge {
+  font: 700 18px monospace;
+  letter-spacing: 1px;
+  color: var(--green);
+  overflow-wrap: anywhere;
+}

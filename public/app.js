@@ -51,6 +51,7 @@ const lessons = [
     ["$650.000", "$500.000", "$150.000"],
   ],
 ];
+let vision = false;
 let p,
   projects,
   sample,
@@ -235,7 +236,7 @@ function reviewCards() {
       return `<section class="stack hint">
  <h3>Hito ${i + 1} · ${esc(s.title)}</h3>
  <p>Presupuesto bruto ${cop(s.amount)} COP · ${xlm(s.amount * 1000)}</p>
- ${proofInfo(s)}
+ ${signal(s)}${proofInfo(s)}
  ${
    s.approved
      ? explorer(s.approved, "Aprobación confirmada") +
@@ -274,7 +275,7 @@ function foundation() {
  <div class="box stack"><h3>${esc(p.title)}</h3>
  ${
    multi() && p.steps.some((x) => x.digest && !x.released)
-     ? reviewCards()
+     ? "<h2>Revisión de evidencias</h2>" + reviewCards()
      : s?.digest
        ? `<p>Hito ${i + 1} · ${esc(s.title)} · ${cop(s.amount)} COP</p>${proofInfo(s)}
  <div class="row wraprow">${btn("reject", "Pedir corrección", "outline")}${btn("approve", "Aprobar y liberar " + cop(s.amount))}</div>`
@@ -595,9 +596,10 @@ async function perform(action, b) {
         "Subir evidencia",
         "submit:" + i,
         `<strong>${esc(s.title)} · ${cop(s.amount)}</strong><p>${esc(s.deliverable)}</p>
- ${area("Resumen público", "summary")}<label>Soporte anonimizado · Hasta 2 MB<input type="file" name="file" required accept=".pdf,.txt,.jpg,.png,.jpeg"></label>
- <small>Usa un soporte ficticio sin datos personales ni fotos de menores. El archivo y el resumen se guardan en este equipo. Solo su huella va a Stellar.</small>`,
-        "Enviar a revisión",
+ <div class="hint stack"><small>Código único del hito</small><strong class="challenge">${esc(s.code)}</strong><p>Para una foto, escribe el código a mano en un papel y ponlo junto al objeto. Captura ambos en la misma imagen.</p></div><label>Tipo de soporte<select name="kind"><option value="invoice">Factura o documento</option><option value="photo">Foto del objeto con código</option></select></label>${area("Resumen público", "summary")}<label>Soporte anonimizado · Hasta 2 MB<input type="file" name="file" required accept=".pdf,.txt,.jpg,.png,.jpeg"></label>
+ <small>Usa un soporte ficticio sin datos personales ni fotos de menores. Solo la huella del soporte va a Stellar.</small>
+${vision ? '<label class="choice"><input type="checkbox" name="consent">Autorizo enviar el archivo anonimizado, título y entregable a Gemini para análisis visual.</label>' : "<small>Lectura local activa. Gemini está desconectado. La fundación comprobará el objeto, el papel y la calidad visual.</small>"}`,
+        "Analizar y enviar a revisión",
       );
       break;
     case "proof":
@@ -721,7 +723,9 @@ async function run(b, fn) {
   b.disabled = true;
   b.setAttribute("aria-busy", "true");
   const slow = setTimeout(() => {
-    b.textContent = "Consultando Stellar…";
+    b.textContent = b.form?.dataset.action?.startsWith("submit:")
+      ? "Analizando soporte…"
+      : "Consultando Stellar…";
   }, 480);
   try {
     await fn();
@@ -733,7 +737,8 @@ async function run(b, fn) {
     } else notice(e.message);
   } finally {
     clearTimeout(slow);
-    if (b.textContent === "Consultando Stellar…") b.innerHTML = original;
+    if (["Analizando soporte…", "Consultando Stellar…"].includes(b.textContent))
+      b.innerHTML = original;
     b.disabled = false;
     b.removeAttribute("aria-busy");
     busy = false;
@@ -832,7 +837,14 @@ dialog.addEventListener("submit", (e) => {
         r.onerror = fail;
         r.readAsDataURL(d.file);
       });
-      await post({ action, summary: d.summary, file, index: Number(id) });
+      await post({
+        action,
+        summary: d.summary,
+        file,
+        index: Number(id),
+        kind: d.kind,
+        consent: d.consent === "on",
+      });
       notice("Evidencia enviada a la fundación");
     }
     if (action === "reject") {
@@ -850,6 +862,7 @@ dialog.addEventListener("submit", (e) => {
 async function init() {
   const data = await api("/api");
   projects = data.projects;
+  vision = data.vision;
   sample = data.sample;
   p =
     projects.find((x) => x.key === location.hash.slice(1)) ??
@@ -995,4 +1008,21 @@ function tour(i) {
  <div class="lesson">${icon(symbol)}<h2>${title}</h2><p>${text}</p></div>
  <div class="line">${i ? btn("tour:" + (i - 1), "Atrás", "outline") : btn("close", "Omitir", "text")}${i === guide.length - 1 ? btn("close", "¡Entendido!") : btn("tour:" + (i + 1), "Siguiente")}</div>`,
   );
+}
+
+function signal(s) {
+  const r = s.analysis;
+  if (!r)
+    return "<small>Soporte anterior al semáforo. Revisión manual.</small>";
+  const label = {
+    green: "Coherente",
+    yellow: "Revisar con cuidado",
+    red: "Inconsistente",
+  }[r.level];
+  return `<section class="signal ${r.level} stack"><small>Semáforo de evidencia · ${esc(r.engine)}</small>
+ <div class="line wraprow"><strong><span aria-hidden="true"></span>${label}</strong><b>${r.score}/100</b></div>
+ <small>Coincidencia de controles · Código esperado ${esc(s.code)}</small>
+ <p>${r.good.map(esc).join(" · ") || "Sin coincidencias confirmadas."}</p>
+ ${r.alerts.length ? "<ul>" + r.alerts.map((a) => "<li>" + esc(a) + "</li>").join("") + "</ul>" : ""}
+ <small>Orientación automática. Comprueba el original. La fundación decide y tesorería paga.</small></section>`;
 }

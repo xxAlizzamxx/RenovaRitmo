@@ -74,3 +74,15 @@ El servidor local de la app revisa antes de enviar. Los umbrales son didácticos
 En **Fundación → Revisión de aportes**, abre un caso, elige una decisión y documenta el motivo. Se requiere la clave generada en el primer arranque en `.local/revision.txt`. Mantenla fuera del repositorio. Vuelve a Campaña para confirmar el aporte autorizado antes de 24 horas desde la solicitud. El servidor fija monto y cuenta y consume la autorización antes de enviar. Si figura «Por conciliar», verifica el contrato antes de repetir cualquier depósito.
 
 Solo Testnet. Los perfiles, códigos y cuentas son compartidos y las solicitudes son visibles en la demo. La clave protege la decisión, sin autenticación individual. No hay proveedor KYC/KYB, consulta de listas ni verificación documental de origen. El filtro controla la API web local, no depósitos directos en Stellar ni scripts internos de datos de prueba. El contrato no almacena los datos de revisión.
+
+## Semáforo de evidencia
+
+En Campaña abre un hito con saldo, selecciona Subir evidencia y elige foto o documento. Para una foto incluye el código del hito escrito en un papel junto al objeto. Usa soportes ficticios, sin menores ni datos personales. El servidor bloquea archivos idénticos entre campañas mediante SHA-256, incluso tras una devolución. Un recorte o cambio de bytes puede evitar esa detección.
+
+En Fundación → Revisión de evidencias se muestran coincidencias, alertas y motor utilizado. Verde indica coincidencias completas, amarillo controles pendientes y rojo una contradicción. El puntaje es el porcentaje de comprobaciones favorables, sin calibración estadística. La fundación revisa el original. Tesorería firma el pago por separado.
+
+Por defecto la lectura se hace en el equipo con OCR en español, texto plano o texto extraíble de las primeras cuatro páginas PDF. Se comparan palabras del hito, total en COP y fecha de emisión desde el día de publicación en Bogotá. Un PDF escaneado puede requerir revisión manual. La lectura local no confirma el objeto ni la calidad visual.
+
+Para activar visión, configura GEMINI_API_KEY en el entorno del servidor y opcionalmente GEMINI_MODEL (por defecto gemini-2.5-flash). Reinicia con npm start. La casilla de consentimiento, desmarcada de inicio, permite enviar archivo, título y entregable a Gemini. La clave nunca se envía al navegador. Si falla la consulta se indica la revisión local. El código es estable por hito y no garantiza presencia física ni descarta montajes.
+
+El escrow se opera directamente con Soroban RPC. En la entrega solo se registra la huella junto con el estado del hito. Las devoluciones para corrección de Trustless Work permanecen en la app. Ningún resultado del semáforo llama a aprobación o desembolso.
