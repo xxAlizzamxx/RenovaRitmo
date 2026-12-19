@@ -40,7 +40,7 @@ Abre [la aplicación local](http://127.0.0.1:4180). El primer inicio crea cuenta
 
 Abre **Inicio → Elegir perfil**. Desde cualquier vista, el logotipo vuelve al inicio y **Cambiar perfil** lleva a las tres entradas. **Cómo funciona** abre la guía correspondiente. Los perfiles organizan la navegación de la demo y comparten el mismo servidor local. No sustituyen autenticación ni permisos de producción.
 
-- **Tengo una organización**. Con Nuevo proyecto registra el colectivo y distribuye su presupuesto. Completa los tres módulos. Cambia al perfil de la fundación para revisar el sello y vuelve a Mi proyecto para publicar.
+- **Tengo una organización**. Selecciona Crear perfil y guarda el plan de campaña. Completa la Escuela, carga los tres documentos de ensayo y solicita el Sello Renova. Cambia al perfil de la fundación para revisar el sello y vuelve a Mi proyecto para publicar.
 - **Quiero donar**. En Proyectos elige una campaña publicada. Selecciona Hacer un aporte y completa la verificación de prueba. En Movimientos puedes imprimir el comprobante.
 - **Soy de la fundación**. Usa Mis proyectos para seleccionar un colectivo, habilitarlo o revisar solicitudes de aporte y soportes.
 - **Gestión de entregas**. Desde Tengo una organización elige el proyecto con el botón de capas. En Gestionar campaña y evidencias abre un hito con saldo suficiente y sube un soporte ficticio. El archivo y el resumen quedan en este equipo y el contrato registra la huella.
@@ -94,3 +94,16 @@ Por defecto la lectura se hace en el equipo con OCR en español, texto plano o t
 Para activar visión, configura GEMINI_API_KEY en el entorno del servidor y opcionalmente GEMINI_MODEL (por defecto gemini-2.5-flash). Reinicia con npm start. La casilla de consentimiento, desmarcada de inicio, permite enviar archivo, título y entregable a Gemini. La clave nunca se envía al navegador. Si falla la consulta se indica la revisión local. El código es estable por hito y no garantiza presencia física ni descarta montajes.
 
 El escrow se opera directamente con Soroban RPC. En la entrega solo se registra la huella junto con el estado del hito. Las devoluciones para corrección de Trustless Work permanecen en la app. Ningún resultado del semáforo llama a aprobación o desembolso.
+
+
+## Escuela Renova y expediente de prueba
+
+Cada perfil nuevo acompaña un proyecto. En **Mi proyecto** se guardan municipio, línea de trabajo, misión y trayectoria. **Ver portafolio** permite imprimir el perfil y el presupuesto o guardarlos en PDF sin documentos adjuntos.
+
+1. Prepara el plan con tu meta y entregables. Puedes usar el ejemplo de tambores. Guarda el plan para que las tres prácticas usen tu presupuesto.
+2. Escribe una invitación, elige la evidencia de un hito y calcula el saldo después del primer pago bruto. Cambiar el plan guardado reinicia las prácticas. La decisión sobre su calidad corresponde a la fundación.
+3. Prueba cada casilla con los PDF de ensayo de [RUT](demo/Ensayo-rut.pdf), [Cámara de Comercio](demo/Ensayo-camara.pdf) y [aval comunitario](demo/Ensayo-aval.pdf). Se admiten PDF, PNG o JPG de hasta 2 MB. En la demo se piden los tres para solicitar el sello.
+4. Solicita el sello. El perfil queda bloqueado durante la revisión. Cambia al perfil Fundación, elige el colectivo en Mis proyectos y usa la clave local de revisión en .local/revision.txt para descargar los archivos, pedir correcciones o conceder el sello.
+5. Tras la aprobación, vuelve al colectivo y confirma la publicación del plan revisado en Testnet.
+
+Los archivos quedan en .local/acreditaciones, fuera de Git, Stellar y el análisis de evidencias. La app comprueba el formato básico y la integridad del archivo. La autenticidad requiere revisión humana. La demo local mantiene perfiles compartidos y archivos sin cifrado en disco. Usa exclusivamente datos ficticios.
