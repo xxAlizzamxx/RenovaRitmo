@@ -1515,3 +1515,36 @@ footer button.network {
   color: var(--muted);
   font-size: 13px;
 }
+@media (max-width: 790px) {
+  .guide {
+    display: none;
+  }
+  .center h1 {
+    font-size: clamp(28px, 8.6vw, 39px);
+    overflow-wrap: anywhere;
+  }
+  .center .line {
+    flex-wrap: wrap;
+  }
+}
+#details {
+  scroll-margin-top: 20px;
+}
+[data-page="foundation"] .center > .stack:empty {
+  display: none;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .pane,
+  .lesson {
+    animation: rise 0.3s ease-out;
+  }
+  .track > div {
+    transform-origin: left;
+    animation: grow 0.48s ease-out;
+  }
+  @keyframes grow {
+    from {
+      transform: scaleX(0.05);
+    }
+  }
+}

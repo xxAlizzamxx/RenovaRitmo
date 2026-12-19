@@ -72,18 +72,36 @@ function modal(t, body) {
   if (!dialog.open) dialog.showModal();
   dialog.scrollTop = 0;
 }
-function goto(view) {
-  page = view === "campaign" && !p?.id ? "route" : view;
-  tab = 0;
-  history.replaceState(
-    null,
-    "",
-    page === "home" || page === "explore"
-      ? location.pathname
-      : "#" + (p?.key || ""),
+function restore() {
+  const [view, key] = location.hash.slice(1).split("/");
+  const selected = projects.find((x) => x.key === (key || view));
+  if (selected) p = selected;
+  const valid = [
+    "route",
+    "foundation",
+    "campaign",
+    "manage",
+    "explore",
+  ].includes(view);
+  goto(
+    valid ? view : selected ? (selected.id ? "campaign" : "route") : "home",
+    true,
   );
+}
+function goto(view, restoreOnly = false) {
+  page = ["campaign", "manage"].includes(view) && !p?.id ? "route" : view;
+  tab = 0;
+  const hash =
+    page === "home"
+      ? ""
+      : page === "explore"
+        ? "#explore"
+        : "#" + page + "/" + (p?.key || "");
+  if (!restoreOnly && hash !== location.hash)
+    history.pushState(null, "", location.pathname + hash);
   dialog.close();
   render();
+  main.focus({ preventScroll: true });
   scrollTo(0, 0);
   if (!matchMedia("(prefers-reduced-motion: reduce)").matches)
     main.animate(
@@ -107,7 +125,7 @@ async function post(data) {
     body: JSON.stringify({ key: p?.key, ...data }),
   });
   projects = [p, ...projects.filter((x) => x.key !== p.key)];
-  history.replaceState(null, "", "#" + p.key);
+
   dialog.close();
   render();
 }
@@ -150,9 +168,11 @@ function step(s, i) {
  ${s.note ? `<p class="hint">La fundación pide corregir este punto. ${esc(s.note)}</p>` : ""}
  ${
    s.digest
-     ? `<div class="line wraprow">${btn("proof:" + i, icon("file-check-2") + "Consultar evidencia", "text")}${s.released ? explorer(s.released, "Ver pago") : btn("foundation", "Ir a revisión", "text")}</div>`
+     ? `<div class="line wraprow">${btn("proof:" + i, icon("file-check-2") + "Consultar evidencia", "text")}${s.released ? explorer(s.released, "Ver pago") : badge(s.approved ? "Pendiente de pago" : "En revisión")}</div>`
      : ready
-       ? btn("evidence:" + i, icon("upload") + "Subir evidencia", "outline")
+       ? page !== "manage"
+         ? "<small>El colectivo ya puede presentar su evidencia.</small>"
+         : btn("evidence:" + i, icon("upload") + "Subir evidencia", "outline")
        : `<small>${multi() || i === pending() ? "Faltan " + cop(s.amount - p.raised + p.paid) + " para cubrir este hito." : "Se habilita después del hito anterior."}</small>`
  }
  </div></details>`;
@@ -187,7 +207,7 @@ function campaign() {
     p.raised === p.goal
       ? 100
       : Math.min(99.99, +((100 * p.raised) / p.goal).toFixed(2));
-  return `<div class="line wraprow intro">${btn("journey", icon("route") + "Cómo funciona", "text")}${btn("new", icon("plus") + "Crear proyecto", "outline")}</div><section class="hero">
+  return `<div class="line wraprow intro">${btn("journey", icon("route") + "Cómo funciona", "text")}${page === "manage" ? btn("route", icon("arrow-left") + "Mi proyecto", "outline") : btn("explore", icon("arrow-left") + "Ver proyectos", "outline")}</div><section class="hero">
  <div class="art"><img src="/tambores.png" alt="Tambores, maraca y un parlante entre hojas y botellas reciclables">
  ${badge("<i></i>" + (p.raised === p.goal ? "Meta alcanzada" : "En recaudación"))}</div>
  <div class="heroText"><div class="meta">
@@ -197,10 +217,10 @@ function campaign() {
  <div class="funding"><div class="line"><div class="money"><span class="big">${cop(p.raised)}</span><small>de ${cop(p.goal)} COP</small></div><b class="percent">${pct}%</b></div>
  <div class="track"><div style="width:${pct}%"></div></div>
  <div class="line"><small class="mini">${icon("users")}${p.log.filter((e) => e.donation).length} ${p.log.filter((e) => e.donation).length === 1 ? "aporte" : "aportes"}</small><small class="mini">${icon("shield-check")}${multi() ? "Trustless Work" : "Protegido por Stellar"}</small></div></div>
- <div class="row">${p.raised < p.goal ? btn("donate", icon("heart") + "Hacer un aporte", "btn donate") : btn("party", icon("party-popper") + "Celebrar meta", "btn donate")}
+ <div class="row">${page === "manage" ? btn("details", icon("upload") + "Ver hitos y evidencias", "btn donate") : p.raised < p.goal ? btn("donate", icon("heart") + "Hacer un aporte", "btn donate") : btn("party", icon("party-popper") + "Celebrar meta", "btn donate")}
  ${btn("share", icon("share-2"), "sq share", 'aria-label="Compartir campaña" title="Compartir campaña"')}</div>
  </div></section>
- ${requests(false)}<section class="grid" id="details"><div>
+ ${page === "campaign" ? requests(false) : ""}<section class="grid" id="details"><div>
  <div class="tabs">${["Hitos y evidencias", "Movimientos", "Organización"].map((x, i) => btn("tab:" + i, x, i === tab ? "active" : "")).join("")}</div>
  <div class="stack pane">${[() => p.steps.map(step).join(""), historyView, profile][tab]()}</div>
  </div>${balance()}</section>`;
@@ -209,7 +229,7 @@ function profile() {
   return `<div class="box stack"><div class="line"><h2>${esc(p.name)}</h2>${badge(icon("badge-check") + "Sello Renova")}</div>
  <p>Reciclando Sonrisas habilitó al colectivo después de completar los tres módulos de formación.</p>
  ${lessons.map(([title]) => '<span class="row">' + icon("circle-check") + title + "</span>").join("")}
- ${btn("route", "Consultar ruta Renova", "outline")}</div>`;
+ ${page === "manage" ? btn("route", "Consultar ruta Renova", "outline") : ""}</div>`;
 }
 function route() {
   return `<section class="center"><div class="line wraprow">${badge("Organización")} ${btn("new", icon("plus") + "Nuevo proyecto", "outline")}</div>
@@ -218,7 +238,7 @@ function route() {
    !p
      ? ""
      : `<div class="box stack"><h2>${p.id ? esc(p.title) : "Plan de campaña"}</h2>
-${p.id ? btn("campaign", "Gestionar campaña y evidencias") : btn("publish", p.sealed ? "Revisar y publicar proyecto" : "Definir meta, presupuesto e hitos")}
+${p.id ? btn("manage", "Gestionar campaña y evidencias") : btn("publish", p.sealed ? "Revisar y publicar proyecto" : "Definir meta, presupuesto e hitos")}
 ${btn("journey", "Cómo funciona Stellar", "text")}</div>
 <div class="box stack"><div class="line"><h2>Ruta Renova</h2><strong>${p.lessons.length} de 3 módulos</strong></div>
  <div class="track"><div style="width:${(p.lessons.length * 100) / 3}%"></div></div>
@@ -232,7 +252,7 @@ ${btn("journey", "Cómo funciona Stellar", "text")}</div>
    )
    .join("")}</div>
  <div class="box stack"><div class="row">${icon("badge-check")}<h3>${p.sealed ? "Sello Renova otorgado" : "Habilitación por la fundación"}</h3></div>
- ${p.id ? badge("Publicado") : p.sealed ? badge("Publicación habilitada") : p.lessons.length === 3 ? btn("foundation", "Ir a Fundación para emitir sello") : "<p>El sello se habilita al terminar los módulos.</p>"}</div>`
+ ${p.id ? badge("Publicado") : p.sealed ? badge("Publicación habilitada") : p.lessons.length === 3 ? "<p>Formación completa. En esta demo, cambia al perfil de la fundación para revisar el sello.</p>" : "<p>El sello se habilita al terminar los módulos.</p>"}</div>`
  }
  </section>`;
 }
@@ -258,10 +278,11 @@ function reviewCards() {
     .join("");
 }
 function foundation() {
-  if (!p) return route();
+  if (!p)
+    return `<section class="center">${badge("Fundación")}${heading("Reciclando Sonrisas", "Todavía no hay organizaciones para revisar. Cuando una inicie su proyecto, aparecerá aquí.")}${btn("profiles", "Elegir perfil", "outline")}</section>`;
   const i = pending(),
     s = p.steps[i];
-  return `<section class="center">${badge("Fundación · Panel de prueba")}${projects
+  return `<section class="center">${badge("Fundación · Panel de prueba")}${heading("Reciclando Sonrisas", "Revisa la formación y las evidencias de " + esc(p.name) + ".")}<div class="stack">${projects
     .filter(
       (x) =>
         x.key !== p.key &&
@@ -272,8 +293,8 @@ function foundation() {
     .map((x) =>
       btn("inbox:" + x.key, "Aportes por revisar · " + esc(x.title), "outline"),
     )
-    .join("")}${requests(true)}
- ${heading("Reciclando Sonrisas", "Revisa la formación y las evidencias de " + esc(p.name) + ".")}
+    .join("")}</div>${requests(true)}
+ 
  <div class="box stack"><div class="line"><h3>${esc(p.name)}</h3>${badge(p.lessons.length + "/3 módulos")}</div>
  ${p.sealed ? '<span class="text">' + icon("badge-check") + " Sello Renova otorgado</span>" : p.lessons.length === 3 ? btn("seal", "Otorgar Sello Renova") : btn("route", "Revisar formación", "outline")}
  </div>${
@@ -292,7 +313,7 @@ function foundation() {
  ${balance()}<h2>Registro de operaciones</h2>${historyView()}</div>`
      : p.sealed
        ? '<div class="box">' +
-         btn("publish", "Revisar y publicar proyecto") +
+         btn("route", "Ver perfil de la organización") +
          "</div>"
        : ""
  }</section>`;
@@ -303,26 +324,41 @@ function proofInfo(s) {
 }
 function render() {
   document.body.dataset.page = page;
-  $(".tools .sq").hidden = page === "home" || page === "explore";
+  $(".tools .sq").hidden = ["home", "explore", "campaign"].includes(page);
   $(".profiles").innerHTML =
     icon("users-round") +
     (page === "home" ? "Elegir perfil" : "Cambiar perfil");
   $(".guide").hidden = page === "home";
   $("nav").innerHTML = [
     ["home", "Inicio"],
-    ["explore", "Proyectos"],
+    ["route", "manage"].includes(page)
+      ? ["route", "Mi proyecto"]
+      : page === "foundation"
+        ? ["projects", "Mis proyectos"]
+        : ["explore", "Proyectos"],
     ["tour:0", "Cómo funciona"],
   ]
     .map(([a, t]) =>
       btn(
         a,
         t,
-        page === a ? "active" : "",
+        page === a ||
+          (a === "explore" && page === "campaign") ||
+          (a === "route" && page === "manage")
+          ? "active"
+          : "",
         page === a ? 'aria-current="page"' : "",
       ),
     )
     .join("");
-  main.innerHTML = { home, explore, campaign, route, foundation }[page]();
+  main.innerHTML = {
+    home,
+    explore,
+    campaign,
+    manage: campaign,
+    route,
+    foundation,
+  }[page]();
 }
 const field = (title, name, value = "", max = 65) =>
   `<label>${title}<input name="${name}" required maxlength="${max}" value="${esc(value)}"></label>`;
@@ -356,7 +392,7 @@ async function perform(action, b) {
   switch (a) {
     case "inbox":
       p = projects.find((x) => x.key === k);
-      history.replaceState(null, "", "#" + p.key);
+
       goto("foundation");
       break;
     case "tour":
@@ -396,6 +432,7 @@ async function perform(action, b) {
       dialog.close();
       break;
     case "profiles":
+      dialog.close();
       if (page !== "home") goto("home");
       $("#profiles").scrollIntoView({
         behavior: matchMedia("(prefers-reduced-motion: reduce)").matches
@@ -407,10 +444,14 @@ async function perform(action, b) {
       break;
     case "home":
     case "explore":
+    case "manage":
     case "campaign":
     case "route":
     case "foundation":
       goto(a);
+      break;
+    case "details":
+      $("#details").scrollIntoView({ block: "start" });
       break;
     case "tab":
       tab = i;
@@ -465,13 +506,19 @@ async function perform(action, b) {
               "choice " + (p?.key === x.key ? "selected" : ""),
             ),
           )
-          .join("") + btn("new", "Nuevo proyecto"),
+          .join("") +
+          (page === "foundation" ? "" : btn("new", "Nuevo proyecto")),
       );
       break;
     case "pick":
       p = projects.find((x) => x.key === k);
-      location.hash = p.key;
-      goto(p.id ? "campaign" : "route");
+      goto(
+        page === "foundation"
+          ? "foundation"
+          : page === "explore" && p.id
+            ? "campaign"
+            : "route",
+      );
       break;
     case "new":
       form(
@@ -500,10 +547,7 @@ async function perform(action, b) {
     }
     case "seal":
       await post({ action: a });
-      modal(
-        "Sello Renova otorgado",
-        btn("publish", "Revisar y publicar proyecto"),
-      );
+      modal("Sello Renova otorgado", btn("route", "Volver a la organización"));
       celebrate(
         "¡Publicación habilitada!",
         "Revisa tu presupuesto antes de publicar.",
@@ -819,7 +863,7 @@ dialog.addEventListener("submit", (e) => {
         steps,
       });
       localStorage.removeItem(planKey());
-      goto("campaign");
+      goto("manage");
     }
     if (action === "donate") {
       await post({ ...d, action: "screen", amount: Number(d.amount) });
@@ -830,7 +874,7 @@ dialog.addEventListener("submit", (e) => {
           "En revisión",
           card(row) +
             "<p>La fundación debe revisar el aporte. Aún no se han enviado fondos.</p>" +
-            btn("foundation", "Ver panel de prueba"),
+            btn("close", "Volver a mi campaña"),
         );
     }
     if (action === "decide") {
@@ -855,8 +899,7 @@ dialog.addEventListener("submit", (e) => {
             ? "¡Lo logramos! Meta alcanzada"
             : "¡Hito disponible!",
           unlocked.length
-            ? "Ya puedes subir evidencia para " +
-                unlocked.map((s) => s.title).join(", ")
+            ? "Ya hay fondos para " + unlocked.map((s) => s.title).join(", ")
             : "Los fondos siguen protegidos hasta su liberación.",
           p.raised === p.goal,
         );
@@ -901,13 +944,8 @@ async function init() {
     projects.find((x) => x.requests?.some((r) => r.status === "Pendiente")) ??
     projects.find((x) => x.provider === "trustless-work-v1") ??
     projects[0];
-  goto(
-    location.hash && p?.key === location.hash.slice(1)
-      ? p.id
-        ? "campaign"
-        : "route"
-      : "home",
-  );
+  restore();
+  window.addEventListener("popstate", restore);
 }
 init().catch((e) => (main.textContent = e.message));
 
@@ -1006,45 +1044,103 @@ function requests(admin) {
 ${rows.map((r) => card(r) + (Date.now() - r.date >= 86400000 ? "" : admin && r.status === "Pendiente" ? btn("reviewGift:" + r.id, "Revisar " + cop(r.amount)) : !admin && r.status === "Autorizado" ? btn("sendGift:" + r.id, "Confirmar " + cop(r.amount)) : "")).join("") || "<p>Sin solicitudes para esta campaña.</p>"}
 ${admin ? btn("campaign", "Volver a campaña", "outline") : ""}</section>`;
 }
-const guide = [
+const overview = [
+  [
+    "sprout",
+    "Una idea de tu comunidad",
+    "Elige Tengo una organización para preparar tu proyecto. Completa la formación y solicita el Sello Renova a Reciclando Sonrisas.",
+  ],
   [
     "heart",
-    "Campaña",
-    "Aquí ves cuánto se ha reunido. Pulsa Hacer un aporte para elegir el monto y verificar tu perfil ficticio.",
-  ],
-  [
-    "shield-check",
-    "Antes de donar",
-    "Declara el origen y verifica tu documento de prueba. Si aparece una alerta, espera la revisión. Confirma el envío desde Campaña.",
-  ],
-  [
-    "clipboard-list",
-    "Mi proyecto",
-    "Pulsa Nuevo proyecto, prepara los hitos y completa la formación. Con el sello de la fundación puedes publicar.",
+    "Apoyo para cada proyecto",
+    "Desde Quiero donar, elige una campaña. Los aportes de prueba quedan en custodia en Stellar hasta que se evalúe cada entrega.",
   ],
   [
     "landmark",
-    "Fundación",
-    "En Revisión de aportes, abre un caso y registra tu decisión. Autorizar un aporte no envía el dinero.",
+    "Un pago por cada entrega",
+    "La fundación revisa los soportes y tesorería libera el pago de cada hito aprobado. En Movimientos puedes verificarlo.",
   ],
   [
-    "lock-keyhole-open",
-    "Hitos y evidencias",
-    "En Campaña, abre un hito y sube el soporte. La fundación valida y tesorería libera el pago. En Movimientos puedes comprobarlo en Stellar.",
-  ],
-  [
-    "layers",
-    "Cambia de proyecto",
-    "Usa el icono de capas de arriba para cambiar de campaña. Repite esta guía cuando quieras con el botón Recorrido.",
+    "users-round",
+    "Prueba las tres experiencias",
+    "Elige un perfil para comenzar. Con Cambiar perfil puedes volver al inicio sin perder tu proyecto. Usamos datos ficticios y fondos de prueba.",
   ],
 ];
+const organizer = [
+  [
+    "sprout",
+    "Cuéntanos tu idea",
+    "Selecciona Nuevo proyecto para iniciar uno. Si ya empezaste, usa el icono de capas para elegir tu organización.",
+  ],
+  [
+    "graduation-cap",
+    "Prepara tu campaña",
+    "Distribuye la meta entre entregas y completa los tres módulos. Reciclando Sonrisas revisa tu formación y concede el Sello Renova.",
+  ],
+  [
+    "clipboard-list",
+    "Demuestra cada entrega",
+    "Publica la campaña con el sello. En Gestionar campaña y evidencias, abre el hito financiado y sube un soporte sin datos personales.",
+  ],
+];
+const donor = [
+  [
+    "heart",
+    "Elige una causa",
+    "En Proyectos, compara las metas y entra en la campaña que quieras apoyar. Puedes consultar los hitos antes de donar.",
+  ],
+  [
+    "shield-check",
+    "Confirma tu aporte",
+    "Elige Hacer un aporte. Usa el perfil ficticio indicado. Si hay una alerta, espera la revisión antes de confirmar. La demo solo usa fondos de prueba.",
+  ],
+  [
+    "receipt",
+    "Sigue el dinero",
+    "Busca tu comprobante en Movimientos. En Hitos y evidencias puedes consultar las entregas y verificar cada pago en Stellar.",
+  ],
+];
+const guides = {
+  route: organizer,
+  manage: organizer,
+  campaign: donor,
+  explore: donor,
+  foundation: [
+    [
+      "landmark",
+      "Acompaña al colectivo",
+      "En Mis proyectos elige la organización. Revisa sus tres módulos antes de otorgar el sello.",
+    ],
+    [
+      "shield-check",
+      "Revisa los aportes",
+      "La bandeja muestra alertas de prueba. Registra tu decisión con una justificación. El donante confirma el envío.",
+    ],
+    [
+      "file-check-2",
+      "Examina cada evidencia",
+      "Comprueba el archivo y el semáforo. Pide correcciones o aprueba. En las campañas Trustless Work, tesorería firma el pago por separado.",
+    ],
+  ],
+};
 function tour(i) {
+  const guide = guides[page] || overview;
   const [symbol, title, text] = guide[i];
   modal(
-    "Recorrido · " + (i + 1) + " de " + guide.length,
+    (page === "home"
+      ? "Conoce Renova"
+      : page === "foundation"
+        ? "Fundación"
+        : guide === organizer
+          ? "Organización"
+          : "Donantes") +
+      " · " +
+      (i + 1) +
+      " de " +
+      guide.length,
     `<div class="track"><div style="width:${(100 * (i + 1)) / guide.length}%"></div></div>
  <div class="lesson">${icon(symbol)}<h2>${title}</h2><p>${text}</p></div>
- <div class="line">${i ? btn("tour:" + (i - 1), "Atrás", "outline") : btn("close", "Omitir", "text")}${i === guide.length - 1 ? btn("close", "¡Entendido!") : btn("tour:" + (i + 1), "Siguiente")}</div>`,
+ <div class="line">${i ? btn("tour:" + (i - 1), "Atrás", "outline") : btn("close", "Omitir", "text")}${i === guide.length - 1 ? (page === "home" ? btn("profiles", "Elegir perfil") : btn("close", "¡Entendido!")) : btn("tour:" + (i + 1), "Siguiente")}</div>`,
   );
 }
 
