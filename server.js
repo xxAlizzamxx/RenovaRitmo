@@ -1,0 +1,107 @@
+import { createServer } from "node:http";
+import { readFileSync, existsSync } from "node:fs";
+import { act, draft, projects, verify, check, sample } from "./lib/project.js";
+import { status } from "./lib/stellar.js";
+
+const port = Number(process.env.PORT || 4180);
+const assets = {
+  "/": ["public/index.html", "text/html; charset=utf-8"],
+  "/app.js": ["public/app.js", "text/javascript; charset=utf-8"],
+  "/style.css": ["public/style.css", "text/css; charset=utf-8"],
+  "/tambores.png": ["public/tambores.png", "image/png"],
+  "/icons.svg": ["node_modules/lucide-static/sprite.svg", "image/svg+xml"],
+};
+for (const font of ["bricolage-grotesque", "dm-sans"]) {
+  assets["/" + font + ".woff2"] = [
+    "node_modules/@fontsource-variable/" +
+      font +
+      "/files/" +
+      font +
+      "-latin-wght-normal.woff2",
+    "font/woff2",
+  ];
+}
+let busy = false;
+createServer(async (req, res) => {
+  const send = (code, data, content = "application/json") => {
+    res.writeHead(code, {
+      "Content-Type": content,
+      "Cache-Control":
+        content.startsWith("image/") || content.startsWith("font/")
+          ? "public, max-age=3600"
+          : "no-store",
+      "X-Content-Type-Options": "nosniff",
+      "Content-Security-Policy":
+        "default-src 'self'; frame-ancestors 'none'; style-src 'self' 'unsafe-inline'; base-uri 'none'",
+    });
+    res.end(Buffer.isBuffer(data) ? data : JSON.stringify(data));
+  };
+  try {
+    const host = req.headers.host;
+    if (!["localhost:" + port, "127.0.0.1:" + port].includes(host))
+      return send(403, {});
+    const url = new URL(req.url, "http://localhost");
+    const path = url.pathname;
+    if (req.method === "GET") {
+      if (Object.hasOwn(assets, path)) {
+        const [file, type] = assets[path];
+        return send(200, readFileSync(file), type);
+      }
+      if (path === "/api") return send(200, { projects, sample });
+      if (path === "/check") {
+        const p = projects.find((x) => x.key === url.searchParams.get("key"));
+        check(p?.id, "Sin contrato.");
+        const state = await status(p.id);
+        return send(200, { state, match: verify(p, state) });
+      }
+      if (/^\/proof\/[0-9a-f]{64}$/.test(path)) {
+        const file = ".local/proofs/" + path.slice(7);
+        if (existsSync(file)) {
+          res.setHeader(
+            "Content-Disposition",
+            'attachment; filename="evidencia.bin"',
+          );
+          return send(200, readFileSync(file), "application/octet-stream");
+        }
+      }
+      return send(404, {});
+    }
+    if (
+      req.method !== "POST" ||
+      path !== "/api" ||
+      req.headers.origin !== "http://" + host ||
+      req.headers["content-type"] !== "application/json"
+    )
+      return send(403, {});
+    if (busy)
+      return send(409, {
+        error: "Hay una operación en curso. Espera a que termine.",
+      });
+    busy = true;
+    try {
+      const chunks = [];
+      let size = 0;
+      for await (const part of req) {
+        size += part.length;
+        check(size <= 2800000, "El archivo supera el límite.");
+        chunks.push(part);
+      }
+      const data = JSON.parse(Buffer.concat(chunks));
+      if (data.action === "create") return send(200, draft(data.name));
+      const p = projects.find((x) => x.key === data.key);
+      check(p, "No se encontró el proyecto.");
+      return send(200, await act(p, data));
+    } finally {
+      busy = false;
+    }
+  } catch (e) {
+    if (!e.expected) console.error(e.message?.slice(0, 300));
+    send(e.expected ? 400 : 502, {
+      error: e.expected
+        ? e.message
+        : "No se pudo confirmar la operación. Consulta Stellar antes de repetirla.",
+    });
+  }
+}).listen(port, "127.0.0.1", () =>
+  console.log("Renova Ritmo · http://127.0.0.1:" + port),
+);
