@@ -1661,3 +1661,48 @@ dialog input[type="file"]::file-selector-button {
     overflow: visible;
   }
 }
+.coaching {
+  scroll-margin-top: 18px;
+  padding: clamp(14px, 3vw, 25px);
+  border-radius: 22px;
+  background: linear-gradient(140deg, #e0f4ea, #faf5df);
+  margin-top: 8px;
+  outline: none;
+}
+.coaching h3 svg {
+  color: #24835b;
+  margin-right: 6px;
+}
+.coachingItem {
+  background: white;
+  border-radius: 16px;
+  gap: 9px;
+  padding: 16px;
+}
+.coachingItem button {
+  justify-self: start;
+}
+.coaching .caution {
+  padding: 16px;
+  background: #fff3cf;
+  border-radius: 14px;
+  color: #6a4406;
+}
+.coaching ul {
+  padding-left: 20px;
+  margin: 6px 0;
+}
+.coaching .hint {
+  background: #ffffffb8;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .coachingItem {
+    animation: rise 0.35s ease-out backwards;
+  }
+  .coachingItem:nth-of-type(2) {
+    animation-delay: 0.08s;
+  }
+  .coachingItem:nth-of-type(3) {
+    animation-delay: 0.16s;
+  }
+}

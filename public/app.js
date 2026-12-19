@@ -45,6 +45,8 @@ function notice(t) {
   timer = setTimeout(() => (n.hidden = true), 4200);
 }
 function modal(t, body) {
+  clearTimeout(timer);
+  $("#notice").hidden = true;
   dialog.innerHTML = `<div class="line"><h2 id="modalTitle">${t}</h2>${btn("close", icon("x"), "sq", 'aria-label="Cerrar"')}</div><div class="stack">${body}<p role="alert" class="error" hidden></p></div>`;
   if (!dialog.open) dialog.showModal();
   dialog.scrollTop = 0;
@@ -338,7 +340,7 @@ function classroom() {
  ${q && !p.sealed && !p.requested ? btn("lesson:" + i, w ? "Mejorar" : "Practicar", "outline") : badge(w ? "Completado" : "Pendiente")}</div>
  <p>${w ? (i === 0 ? esc(w.audience) + " · " + esc(w.message) : i === 1 ? esc(q.steps[w.step].title) + " · " + esc(w.proof) : cop(w.balance) + " en custodia · " + esc(w.record)) : intro}</p></div>`;
    })
-   .join("")}</section>`;
+   .join("")}${coachCard()}</section>`;
 }
 function exercise(i) {
   const q = p.plan,
@@ -676,6 +678,19 @@ async function perform(action, b) {
     case "identity":
       identityForm(false);
       break;
+    case "coach":
+      form(
+        "Coach Renova IA",
+        "coach",
+        `<p>Revisa tus tres prácticas de <b>${esc(p.plan.title)}</b>. Recibirás puntajes, recomendaciones y una pregunta para mejorar.</p><div class="hint">${vision ? '<label class="choice"><input type="checkbox" name="consent">Autorizo enviar a Gemini la historia, meta, hitos y respuestas de prueba, sin datos personales. Puede consumir cuota.</label>' : "Gemini sin configurar. Se aplicarán reglas locales sin consumir cuota."}</div><small>La revisión local comprueba palabras, cifras y elementos de cada respuesta. Tu expediente y los archivos de acreditación quedan fuera de esta evaluación.</small>`,
+        "Evaluar con reglas locales",
+      );
+      if (vision)
+        $("[name=consent]").onchange = (e) =>
+          ($("dialog form > button.btn").textContent = e.target.checked
+            ? "Evaluar con Gemini"
+            : "Evaluar con reglas locales");
+      break;
     case "lesson":
       exercise(i);
       break;
@@ -852,7 +867,7 @@ async function perform(action, b) {
         `<strong>${esc(s.title)} · ${cop(s.amount)}</strong><p>${esc(s.deliverable)}</p>
  <div class="hint stack"><small>Código único del hito</small><strong class="challenge">${esc(s.code)}</strong><p>Para una foto, escribe el código a mano en un papel y ponlo junto al objeto. Captura ambos en la misma imagen.</p></div><label>Tipo de soporte<select name="kind"><option value="invoice">Factura o documento</option><option value="photo">Foto del objeto con código</option></select></label>${area("Resumen público", "summary")}<label>Soporte anonimizado · Hasta 2 MB<input type="file" name="file" required accept=".pdf,.txt,.jpg,.png,.jpeg"></label>
  <small>Usa un soporte ficticio sin datos personales ni fotos de menores. Solo la huella del soporte va a Stellar.</small>
-${vision ? '<label class="choice"><input type="checkbox" name="consent">Autorizo enviar el archivo anonimizado, título y entregable a Gemini para análisis visual.</label>' : "<small>Lectura local activa. Gemini está desconectado. La fundación comprobará el objeto, el papel y la calidad visual.</small>"}`,
+${vision ? '<label class="choice"><input type="checkbox" name="consent">Autorizo enviar a Gemini este PDF o imagen sin datos personales, el título del hito y su entregable. Puede consumir cuota. Los TXT se revisan localmente.</label>' : "<small>Semáforo local activo. Gemini está desconectado. La fundación comprobará el objeto, el papel y la calidad visual.</small>"}`,
         "Analizar y enviar a revisión",
       );
       break;
@@ -977,9 +992,12 @@ async function run(b, fn) {
   b.disabled = true;
   b.setAttribute("aria-busy", "true");
   const slow = setTimeout(() => {
-    b.textContent = b.form?.dataset.action?.startsWith("submit:")
-      ? "Analizando soporte…"
-      : "Consultando Stellar…";
+    b.textContent =
+      b.form?.dataset.action === "coach"
+        ? "Revisando prácticas…"
+        : b.form?.dataset.action?.startsWith("submit:")
+          ? "Analizando soporte…"
+          : "Consultando Stellar…";
   }, 480);
   try {
     await fn();
@@ -991,7 +1009,13 @@ async function run(b, fn) {
     } else notice(e.message);
   } finally {
     clearTimeout(slow);
-    if (["Analizando soporte…", "Consultando Stellar…"].includes(b.textContent))
+    if (
+      [
+        "Revisando prácticas…",
+        "Analizando soporte…",
+        "Consultando Stellar…",
+      ].includes(b.textContent)
+    )
       b.innerHTML = original;
     b.disabled = false;
     b.removeAttribute("aria-busy");
@@ -1066,6 +1090,18 @@ dialog.addEventListener("submit", (e) => {
         );
       return;
     }
+    if (action === "coach") {
+      await post({ action, consent: d.consent === "on" });
+      const card = $("#coach");
+      card.focus({ preventScroll: true });
+      card.scrollIntoView({
+        block: "start",
+        behavior: matchMedia("(prefers-reduced-motion: reduce)").matches
+          ? "instant"
+          : "smooth",
+      });
+      return;
+    }
     if (action === "lesson") {
       await post({
         ...d,
@@ -1077,7 +1113,7 @@ dialog.addEventListener("submit", (e) => {
       const next = [0, 1, 2].find((i) => !p.work[i]);
       modal(
         "¡Práctica completada!",
-        `<p>${["Ya tienes una invitación para compartir tu proyecto.", "Definiste cómo comprobar una entrega.", "Ya puedes distinguir el dinero liberado del dinero en custodia."][Number(id)]}</p>${next === undefined ? btn("route", "Revisar mi solicitud") : btn("lesson:" + next, "Continuar con " + lessons[next][0])}${btn("close", "Cerrar", "text")}`,
+        `<p>${["Ya tienes una invitación para compartir tu proyecto.", "Definiste cómo comprobar una entrega.", "Ya puedes distinguir el dinero liberado del dinero en custodia."][Number(id)]}</p>${next === undefined ? btn("coach", icon("sparkles") + "Revisar con el Coach") : btn("lesson:" + next, "Continuar con " + lessons[next][0])}${btn("close", "Cerrar", "text")}`,
       );
       return;
     }
@@ -1088,13 +1124,11 @@ dialog.addEventListener("submit", (e) => {
     }
     if (action === "publish") {
       updatePlan();
-      const steps = fd
-        .getAll("cost")
-        .map((v, j) => ({
-          title: fd.getAll("titleStep")[j],
-          deliverable: fd.getAll("deliverable")[j],
-          amount: Number(v),
-        }));
+      const steps = fd.getAll("cost").map((v, j) => ({
+        title: fd.getAll("titleStep")[j],
+        deliverable: fd.getAll("deliverable")[j],
+        amount: Number(v),
+      }));
       await post({
         action: "plan",
         title: d.title,
@@ -1451,4 +1485,25 @@ function explore() {
   const live = projects.filter((x) => x.id);
   return `<section class="center"><div class="eyebrow">${icon("heart")} Quiero donar</div>${heading("Proyectos del Atlántico", "Elige una campaña para conocer sus metas, sus entregas y el uso de los aportes de prueba.")}
 <div class="stack">${live.map((x) => btn("pick:" + x.key, `<span>${esc(x.name)}</span><strong>${esc(x.title)}</strong><span class="track"><span style="width:${(100 * x.raised) / x.goal}%"></span></span><span class="line">${cop(x.raised)} de ${cop(x.goal)} COP ${icon("arrow-right")}</span>`, "projectChoice box")).join("") || "<p>Aún no hay campañas publicadas.</p>"}</div></section>`;
+}
+
+function coachCard() {
+  const r = p.coach;
+  const complete = [0, 1, 2].every((i) => p.work?.[i]);
+  const edit = page === "route" && !p.sealed && !p.requested;
+  if (!edit && !r) return "";
+  return `<section class="stack coaching" id="coach" tabindex="-1">
+ <div class="line wraprow"><h3>${icon("sparkles")} Coach Renova IA</h3>${badge(r ? esc(r.engine) : vision ? "Gemini opcional" : "Modo local")}</div>
+ ${
+   !r
+     ? `<p>${complete ? "Recibe una recomendación para cada práctica y revisa si tu propuesta es coherente." : "Completa las tres prácticas para revisar tu proyecto con el Coach."}</p>`
+     : `
+ <small>Evaluación del ${time(r.date)}${r.fallback ? " · Gemini no disponible. Usamos reglas locales." : ""}</small>
+ ${r.modules.map((m, i) => `<article class="stack coachingItem"><div class="line wraprow"><b>${lessons[i][0]}</b>${badge(m.score + "/100", m.score >= 70 ? "" : "warm")}</div><p>${esc(m.feedback)}</p>${edit ? btn("lesson:" + i, "Mejorar respuesta " + icon("arrow-right"), "text mini") : ""}</article>`).join("")}
+ ${r.alerts.length ? `<div class="caution"><b>Revisa estas diferencias</b><ul>${r.alerts.map((a) => "<li>" + esc(a) + "</li>").join("")}</ul></div>` : ""}
+ <div class="hint"><b>Para pensar en tu proyecto</b><p>${esc(r.question)}</p></div>
+ <small>${r.ready ? "Las tres prácticas alcanzaron 70 puntos sin alertas." : "Conviene revisar las alertas o las prácticas por debajo de 70."} Es una orientación. La fundación decide sobre el sello.</small>`
+ }
+ ${edit && complete ? btn("coach", r ? "Volver a evaluar" : "Revisar mis prácticas", "outline") : ""}
+ </section>`;
 }

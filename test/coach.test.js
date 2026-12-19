@@ -59,6 +59,7 @@ test("La rúbrica conserva las alertas numéricas aunque Gemini no las marque", 
   const r = await evaluate(plan, work, true);
   assert.equal(r.engine, "Gemini");
   assert.equal(r.modules.length, 3);
+  assert.ok(r.modules[0].score < 70);
   assert.equal(r.ready, false);
   assert.equal(calls.length, 1);
   assert.equal(calls[0].contents[0].parts.length, 1);
