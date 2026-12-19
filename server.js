@@ -4,6 +4,7 @@ import { createServer } from "node:http";
 import { readFileSync, existsSync } from "node:fs";
 import {
   act,
+  challenge,
   draft,
   projects,
   verify,
@@ -12,6 +13,12 @@ import {
   readEscrow,
 } from "./lib/project.js";
 
+function withCodes(p) {
+  return {
+    ...p,
+    steps: p.steps.map((s, i) => ({ ...s, code: challenge(p, i) })),
+  };
+}
 const port = Number(process.env.PORT || 4180);
 const assets = {
   "/": ["public/index.html", "text/html; charset=utf-8"],
@@ -56,7 +63,12 @@ createServer(async (req, res) => {
         const [file, type] = assets[path];
         return send(200, readFileSync(file), type);
       }
-      if (path === "/api") return send(200, { projects, sample });
+      if (path === "/api")
+        return send(200, {
+          projects: projects.map(withCodes),
+          sample,
+          vision: !!process.env.GEMINI_API_KEY,
+        });
       if (path === "/report") {
         const p = projects.find((x) => x.key === url.searchParams.get("key"));
         check(p?.id, "Publica el proyecto antes de descargar el informe.");
@@ -119,8 +131,8 @@ createServer(async (req, res) => {
       const p = projects.find((x) => x.key === data.key);
       check(p, "No se encontró el proyecto.");
       if (["screen", "decide", "donate"].includes(data.action))
-        return send(200, await gate(p, data));
-      return send(200, await act(p, data));
+        return send(200, withCodes(await gate(p, data)));
+      return send(200, withCodes(await act(p, data)));
     } finally {
       busy = false;
     }
