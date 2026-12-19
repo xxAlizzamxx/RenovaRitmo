@@ -1,0 +1,9 @@
+{
+  "network": "testnet",
+  "protocol": "Trustless Work Multi-Release V1",
+  "source": "https://github.com/Trustless-Work/trustlesswork-smart-contract-stellar/tree/2e30adc7fd29045c0c73631c13dedabb106685e5",
+  "wasmHash": "45e604dc6aec56447d6370ed1f27217959798d86aa05b638244818f59235377a",
+  "factory": "CCRN7M6BECWDFWGHVVBB2X3TMOEEOKRZCYHAEJVZ74W4KC6ED5IVDCQR",
+  "upload": "0bdc8e92ad7c5dd52ec27e5a7546e72ceb26de62a51802918312bcdcc46f9d0d",
+  "deploy": "d508bc971177b985c616ec1b5905b101e773acfbc4fb862d33b22662ee915e66"
+}

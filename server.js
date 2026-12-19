@@ -1,8 +1,15 @@
 import { report } from "./public/report.js";
 import { createServer } from "node:http";
 import { readFileSync, existsSync } from "node:fs";
-import { act, draft, projects, verify, check, sample } from "./lib/project.js";
-import { status } from "./lib/stellar.js";
+import {
+  act,
+  draft,
+  projects,
+  verify,
+  check,
+  sample,
+  readEscrow,
+} from "./lib/project.js";
 
 const port = Number(process.env.PORT || 4180);
 const assets = {
@@ -61,7 +68,7 @@ createServer(async (req, res) => {
       if (path === "/check") {
         const p = projects.find((x) => x.key === url.searchParams.get("key"));
         check(p?.id, "Sin contrato.");
-        const state = await status(p.id);
+        const state = await readEscrow(p);
         return send(200, { state, match: verify(p, state) });
       }
       if (/^\/proof\/[0-9a-f]{64}$/.test(path)) {
