@@ -294,7 +294,7 @@ function foundation() {
       btn("inbox:" + x.key, "Aportes por revisar · " + esc(x.title), "outline"),
     )
     .join("")}</div>${requests(true)}
- 
+
  <div class="box stack"><div class="line"><h3>${esc(p.name)}</h3>${badge(p.lessons.length + "/3 módulos")}</div>
  ${p.sealed ? '<span class="text">' + icon("badge-check") + " Sello Renova otorgado</span>" : p.lessons.length === 3 ? btn("seal", "Otorgar Sello Renova") : btn("route", "Revisar formación", "outline")}
  </div>${

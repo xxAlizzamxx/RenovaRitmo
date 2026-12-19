@@ -36,9 +36,17 @@ npm run demo
 
 Abre [la aplicación local](http://127.0.0.1:4180). El primer inicio crea cuentas desechables, las financia con Friendbot, despliega un nuevo escrow y registra dos aportes por un total de 65 XLM. Para reiniciar con los datos existentes usa `npm start`. Ejecuta una sola instancia por carpeta.
 
-- **Organización.** En Ruta Renova elige Nuevo proyecto, completa los tres módulos y solicita el sello. Desde Fundación otorga el Sello Renova. Vuelve a la ruta para publicar un presupuesto con hitos.
-- **Donante.** En Campaña elige Hacer un aporte. Desde Movimientos puedes imprimir el certificado de demostración.
-- **Colectivo.** Abre un hito con saldo suficiente y sube un soporte ficticio. El contrato registra su huella. El resumen, el archivo y los comentarios de corrección quedan en el equipo.
+### Recorrido por perfiles
+
+Abre **Inicio → Elegir perfil**. Desde cualquier vista, el logotipo vuelve al inicio y **Cambiar perfil** lleva a las tres entradas. **Cómo funciona** abre la guía correspondiente. Los perfiles organizan la navegación de la demo y comparten el mismo servidor local. No sustituyen autenticación ni permisos de producción.
+
+- **Tengo una organización**. Con Nuevo proyecto registra el colectivo y distribuye su presupuesto. Completa los tres módulos. Cambia al perfil de la fundación para revisar el sello y vuelve a Mi proyecto para publicar.
+- **Quiero donar**. En Proyectos elige una campaña publicada. Selecciona Hacer un aporte y completa la verificación de prueba. En Movimientos puedes imprimir el comprobante.
+- **Soy de la fundación**. Usa Mis proyectos para seleccionar un colectivo, habilitarlo o revisar solicitudes de aporte y soportes.
+- **Gestión de entregas**. Desde Tengo una organización elige el proyecto con el botón de capas. En Gestionar campaña y evidencias abre un hito con saldo suficiente y sube un soporte ficticio. El archivo y el resumen quedan en este equipo y el contrato registra la huella.
+
+### Revisión y desembolso
+
 - **Fundación.** Descarga el soporte y comprueba que justifica la compra. Puedes pedir una corrección antes de aprobar. La petición se registra en Renova y el colectivo puede remitir otra huella a Stellar.
 - **Tesorería.** La aprobación es irreversible y conserva el dinero en el contrato. Una cuenta distinta firma la liberación. La interfaz muestra bruto, neto y comisión antes de pagar.
 
