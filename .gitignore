@@ -1,0 +1,12 @@
+node_modules/
+target/
+.local/
+.env*
+*.key
+*.log
+*.pem
+coverage/
+.DS_Store
+*.tmp
+*.sqlite*
+*.bak

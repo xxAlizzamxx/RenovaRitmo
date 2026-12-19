@@ -1,0 +1,20 @@
+{
+  "name": "renova-ritmo",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "start": "node server.js",
+    "test": "node --test test/*.test.js",
+    "contract": "cargo build --manifest-path contract/Cargo.toml --target wasm32v1-none --release",
+    "seed": "node scripts/seed.js"
+  },
+  "dependencies": {
+    "@fontsource-variable/bricolage-grotesque": "^5.3.2",
+    "@fontsource-variable/dm-sans": "^5.3.1",
+    "@stellar/stellar-sdk": "^17.5.0",
+    "lucide-static": "^1.94.0"
+  }
+}
