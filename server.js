@@ -1,3 +1,4 @@
+import { gate } from "./lib/gate.js";
 import { report } from "./public/report.js";
 import { createServer } from "node:http";
 import { readFileSync, existsSync } from "node:fs";
@@ -117,6 +118,8 @@ createServer(async (req, res) => {
       if (data.action === "create") return send(200, draft(data.name));
       const p = projects.find((x) => x.key === data.key);
       check(p, "No se encontró el proyecto.");
+      if (["screen", "decide", "donate"].includes(data.action))
+        return send(200, await gate(p, data));
       return send(200, await act(p, data));
     } finally {
       busy = false;

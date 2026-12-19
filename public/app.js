@@ -192,7 +192,7 @@ function campaign() {
  <div class="row">${p.raised < p.goal ? btn("donate", icon("heart") + "Hacer un aporte", "btn donate") : btn("party", icon("party-popper") + "Celebrar meta", "btn donate")}
  ${btn("share", icon("share-2"), "sq share", 'aria-label="Compartir campaña" title="Compartir campaña"')}</div>
  </div></section>
- <section class="grid" id="details"><div>
+ ${requests(false)}<section class="grid" id="details"><div>
  <div class="tabs">${["Hitos y evidencias", "Movimientos", "Organización"].map((x, i) => btn("tab:" + i, x, i === tab ? "active" : "")).join("")}</div>
  <div class="stack pane">${[() => p.steps.map(step).join(""), historyView, profile][tab]()}</div>
  </div>${balance()}</section>`;
@@ -253,7 +253,18 @@ function foundation() {
   if (!p) return route();
   const i = pending(),
     s = p.steps[i];
-  return `<section class="center">${badge("Fundación · Panel de prueba")}
+  return `<section class="center">${badge("Fundación · Panel de prueba")}${projects
+    .filter(
+      (x) =>
+        x.key !== p.key &&
+        x.requests?.some(
+          (r) => r.status === "Pendiente" && Date.now() - r.date < 86400000,
+        ),
+    )
+    .map((x) =>
+      btn("inbox:" + x.key, "Aportes por revisar · " + esc(x.title), "outline"),
+    )
+    .join("")}${requests(true)}
  ${heading("Reciclando Sonrisas", "Revisa la formación y las evidencias de " + esc(p.name) + ".")}
  <div class="box stack"><div class="line"><h3>${esc(p.name)}</h3>${badge(p.lessons.length + "/3 módulos")}</div>
  ${p.sealed ? '<span class="text">' + icon("badge-check") + " Sello Renova otorgado</span>" : p.lessons.length === 3 ? btn("seal", "Otorgar Sello Renova") : btn("route", "Revisar formación", "outline")}
@@ -322,6 +333,44 @@ async function perform(action, b) {
     i = Number(k);
   const s = p?.steps[Number.isInteger(i) ? i : pending()];
   switch (a) {
+    case "inbox":
+      p = projects.find((x) => x.key === k);
+      history.replaceState(null, "", "#" + p.key);
+      goto("foundation");
+      break;
+    case "tour":
+      tour(i || 0);
+      break;
+    case "reviewGift": {
+      const row = p.requests.find((x) => x.id === k);
+      form(
+        "Revisar aporte",
+        "decide:" + k,
+        card(row) +
+          '<label>Decisión<select name="decision" required><option value="">Selecciona</option><option value="Rechazado">Rechazar</option><option value="Autorizado">Autorizar</option></select></label>' +
+          area("Motivo ficticio · mínimo 8 caracteres", "reason", "", 160) +
+          '<label>Clave local de Fundación<input required type="password" autocomplete="off" name="pin"></label><small>En el equipo del administrador, abre .local/revision.txt dentro del proyecto. La decisión no mueve fondos.</small>',
+        "Registrar decisión",
+      );
+      break;
+    }
+    case "sendGift": {
+      const row = p.requests.find((x) => x.id === k);
+      form(
+        "Confirmar aporte",
+        "sendGift:" + k,
+        card(row) +
+          field(
+            "Repite el documento ficticio " +
+              (row.source === "donor" ? "DEMO-101" : "DEMO-202"),
+            "code",
+            "",
+            8,
+          ),
+        "Enviar " + xlm(row.amount * 1000) + " de prueba",
+      );
+      break;
+    }
     case "close":
       dialog.close();
       break;
@@ -486,10 +535,35 @@ async function perform(action, b) {
     )
     .join("")}</div>
   ${num("Monto en COP", "amount", Math.min(50000, left), left)}
-  <small>Identidad y origen de fondos sin verificar. Esta demo solo admite XLM de prueba.</small><label>Cuenta de prueba<select name="source"><option value="donor">Donante de prueba</option><option value="foundation">Fundación</option></select></label>
+  <div class="hint stack"><h3>Identidad de prueba</h3><small>Registro ficticio. No ingreses datos reales.</small>
+<label>Perfil<select name="profile"><option>Luna · Persona</option><option>Sol · Empresa</option></select></label>
+<div id="identity"></div>
+<label class="choice"><input name="declared" type="checkbox" required>Confirmo el origen de los fondos de prueba.</label></div>
   <div class="hint"><b id="xlm"></b> · Stellar Testnet<br>1 XLM de prueba = 10.000 COP. Sin dinero real.</div>`,
-        "Confirmar aporte de prueba",
+        "Verificar antes de donar",
       );
+      const profile = $("[name=profile]");
+      profile.onchange = () => {
+        const org = profile.selectedIndex === 1;
+        $("#identity").innerHTML =
+          field(
+            org
+              ? "NIT simulado · escribe DEMO-202"
+              : "Documento simulado · escribe DEMO-101",
+            "code",
+            "",
+            8,
+          ) +
+          (org
+            ? field("Beneficiaria final · escribe Luna", "owner", "", 8)
+            : "") +
+          '<label>Origen de fondos<select name="origin" required><option value="">Selecciona una opción</option>' +
+          (org
+            ? "<option>Ventas</option><option>Excedentes</option>"
+            : "<option>Salario</option><option>Ahorros</option>") +
+          "</select></label>";
+      };
+      profile.onchange();
       const n = $("[name=amount]");
       n.oninput = () =>
         ($("#xlm").textContent = Number(n.value) / 10000 + " XLM");
@@ -711,8 +785,24 @@ dialog.addEventListener("submit", (e) => {
       goto("campaign");
     }
     if (action === "donate") {
+      await post({ ...d, action: "screen", amount: Number(d.amount) });
+      const row = p.requests[0];
+      if (row.status === "Autorizado") await perform("sendGift:" + row.id);
+      else
+        modal(
+          "En revisión",
+          card(row) +
+            "<p>La fundación debe revisar el aporte. Aún no se han enviado fondos.</p>" +
+            btn("foundation", "Ver panel de prueba"),
+        );
+    }
+    if (action === "decide") {
+      await post({ ...d, action, request: id });
+      notice("Decisión registrada. El donante puede consultar la campaña.");
+    }
+    if (action === "sendGift") {
       const before = p.raised;
-      await post({ action, amount: Number(d.amount), source: d.source });
+      await post({ action: "donate", request: id, code: d.code });
       await perform("receipt:0");
       const unlocked = p.steps.filter(
         (s, j) =>
@@ -763,6 +853,7 @@ async function init() {
   sample = data.sample;
   p =
     projects.find((x) => x.key === location.hash.slice(1)) ??
+    projects.find((x) => x.requests?.some((r) => r.status === "Pendiente")) ??
     projects.find((x) => x.provider === "trustless-work-v1") ??
     projects[0];
   goto(p?.id ? "campaign" : "route");
@@ -773,7 +864,7 @@ function journey() {
   return `<div class="hint stack"><b>1 · Prepara tu proyecto</b><p>En Mi proyecto, define la meta y reparte el presupuesto entre entregables. Completa los tres módulos. Reciclando Sonrisas concede el sello en la app de prueba.</p>
 <b>2 · Publica y recibe aportes</b><p>Al publicar una campaña nueva, Trustless Work crea un contrato en Stellar con el monto de cada hito. Los aportes en XLM de prueba quedan en custodia.</p>
 <b>3 · Demuestra la entrega</b><p>Sube el soporte en Hitos y evidencias. El archivo queda en este equipo. Stellar registra su huella para detectar cambios. La fundación revisa si cumple.</p>
-<b>4 · Libera cada pago</b><p>En las nuevas campañas, la fundación aprueba y tesorería firma por separado. Alcanzar la meta no paga automáticamente. Consulta cada transacción en Movimientos.</p><b>¿Qué acredita Stellar?</b><p>Permite rastrear las operaciones de las cuentas. En esta demo el sello se simula y no verificamos la identidad de los donantes ni el origen de sus fondos.</p></div>`;
+<b>4 · Libera cada pago</b><p>En las nuevas campañas, la fundación aprueba y tesorería firma por separado. Alcanzar la meta no paga automáticamente. Consulta cada transacción en Movimientos.</p><b>¿Qué acredita Stellar?</b><p>Permite rastrear las operaciones de las cuentas. Esta demo usa perfiles ficticios y origen declarado. No verifica identidades reales.</p></div>`;
 }
 const planKey = () => "plan-" + p.key;
 function updatePlan() {
@@ -841,4 +932,67 @@ function celebrate(title, detail, party = false) {
     );
   }
   setTimeout(() => layer.remove(), 3200);
+}
+
+function card(r) {
+  const expired =
+    Date.now() - r.date >= 86400000 &&
+    ["Pendiente", "Autorizado"].includes(r.status);
+  return `<div class="stack hint"><div class="line wraprow"><strong>${esc(r.profile)} · ${cop(r.amount)}</strong>${badge(expired ? "Vencido" : r.status, r.status === "Pendiente" ? "warm" : "")}</div>
+<small>${time(r.date)} · ${esc(r.origin)} · Titular final ${esc(r.owner)}</small>
+${r.alerts.length ? "<p>" + r.alerts.map(esc).join(" · ") + "</p>" : ""}
+${r.reason ? "<p>" + esc(r.reason) + " · " + time(r.reviewed) + "</p>" : ""}
+${r.hash ? explorer(r.hash, "Ver depósito") : ""}</div>`;
+}
+function requests(admin) {
+  if (!p.id) return "";
+  const rows = (p.requests || []).filter(
+    (r) => admin || r.status !== "Enviado",
+  );
+  if (!rows.length && !admin) return "";
+  return `<section class="box stack screening"><h2>${admin ? "Revisión de aportes" : "Solicitudes de aporte"}</h2>
+<small>Perfiles ficticios · ${admin ? "Alertas de prueba, no conclusiones de fraude." : "Las autorizaciones duran 24 horas desde la solicitud."}</small>
+${rows.map((r) => card(r) + (Date.now() - r.date >= 86400000 ? "" : admin && r.status === "Pendiente" ? btn("reviewGift:" + r.id, "Revisar " + cop(r.amount)) : !admin && r.status === "Autorizado" ? btn("sendGift:" + r.id, "Confirmar " + cop(r.amount)) : "")).join("") || "<p>Sin solicitudes para esta campaña.</p>"}
+${admin ? btn("campaign", "Volver a campaña", "outline") : ""}</section>`;
+}
+const guide = [
+  [
+    "heart",
+    "Campaña",
+    "Aquí ves cuánto se ha reunido. Pulsa Hacer un aporte para elegir el monto y verificar tu perfil ficticio.",
+  ],
+  [
+    "shield-check",
+    "Antes de donar",
+    "Declara el origen y verifica tu documento de prueba. Si aparece una alerta, espera la revisión. Confirma el envío desde Campaña.",
+  ],
+  [
+    "clipboard-list",
+    "Mi proyecto",
+    "Pulsa Nuevo proyecto, prepara los hitos y completa la formación. Con el sello de la fundación puedes publicar.",
+  ],
+  [
+    "landmark",
+    "Fundación",
+    "En Revisión de aportes, abre un caso y registra tu decisión. Autorizar un aporte no envía el dinero.",
+  ],
+  [
+    "lock-keyhole-open",
+    "Hitos y evidencias",
+    "En Campaña, abre un hito y sube el soporte. La fundación valida y tesorería libera el pago. En Movimientos puedes comprobarlo en Stellar.",
+  ],
+  [
+    "layers",
+    "Cambia de proyecto",
+    "Usa el icono de capas de arriba para cambiar de campaña. Repite esta guía cuando quieras con el botón Recorrido.",
+  ],
+];
+function tour(i) {
+  const [symbol, title, text] = guide[i];
+  modal(
+    "Recorrido · " + (i + 1) + " de " + guide.length,
+    `<div class="track"><div style="width:${(100 * (i + 1)) / guide.length}%"></div></div>
+ <div class="lesson">${icon(symbol)}<h2>${title}</h2><p>${text}</p></div>
+ <div class="line">${i ? btn("tour:" + (i - 1), "Atrás", "outline") : btn("close", "Omitir", "text")}${i === guide.length - 1 ? btn("close", "¡Entendido!") : btn("tour:" + (i + 1), "Siguiente")}</div>`,
+  );
 }

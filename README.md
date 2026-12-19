@@ -64,3 +64,13 @@ El límite de recaudación, la reserva de fondos para aprobaciones y la revisió
 Las [campañas anteriores](demo/informe.html) conservan su [contrato original](contract/src/lib.rs) y sus saldos. La [primera demo](demo/RenovaRitmo.mp4) muestra también la ruta de formación. Se puede consultar su contrato con `npm run verify:legacy`.
 
 Proyecto individual de [@xxAlizzamxx](https://github.com/xxAlizzamxx) para Bloque Solidario. Prototipo con asistencia de IA, ilustración generada y narración sintética en español.
+
+## Revisión de aportes en la demo
+
+Abre **Recorrido** para una guía animada. En **Campaña → Hacer un aporte** usa solo los perfiles ficticios indicados. Luna representa a una persona y Sol a una empresa vinculada con Luna. El servidor coteja el documento con el registro de prueba y solicita origen declarado. No uses datos personales.
+
+El servidor local de la app revisa antes de enviar. Los umbrales son didácticos y no legales. Se marca para revisión un importe desde 200.000 COP ilustrativos, un acumulado desde 300.000, el tercer intento en 24 horas, empresas o perfiles relacionados. Se cuentan solicitudes de todas las campañas, incluso rechazadas. Una alerta no prueba lavado.
+
+En **Fundación → Revisión de aportes**, abre un caso, elige una decisión y documenta el motivo. Se requiere la clave generada en el primer arranque en `.local/revision.txt`. Mantenla fuera del repositorio. Vuelve a Campaña para confirmar el aporte autorizado antes de 24 horas desde la solicitud. El servidor fija monto y cuenta y consume la autorización antes de enviar. Si figura «Por conciliar», verifica el contrato antes de repetir cualquier depósito.
+
+Solo Testnet. Los perfiles, códigos y cuentas son compartidos y las solicitudes son visibles en la demo. La clave protege la decisión, sin autenticación individual. No hay proveedor KYC/KYB, consulta de listas ni verificación documental de origen. El filtro controla la API web local, no depósitos directos en Stellar ni scripts internos de datos de prueba. El contrato no almacena los datos de revisión.
