@@ -1548,3 +1548,116 @@ footer button.network {
     }
   }
 }
+.school,
+.schoolbox,
+.practice,
+.doc,
+.hint,
+output {
+  overflow-wrap: anywhere;
+}
+.welcomeOrg {
+  margin-top: 24px;
+  border-radius: 26px;
+  padding: clamp(20px, 4vw, 38px);
+  background:
+    radial-gradient(ellipse at 110% 140%, #7ccb9f 0 29%, transparent 29.4%),
+    radial-gradient(ellipse at 90% 140%, #b5e7ce 0 43%, transparent 43.5%),
+    linear-gradient(120deg, #e2f4ea, #f8f6e6);
+}
+.welcomeOrg h1 {
+  margin: 0;
+}
+.welcomeOrg .btn {
+  justify-self: start;
+}
+.welcomeOrg p {
+  max-width: 500px;
+}
+.welcomeOrg .track {
+  margin: 0;
+  background: white;
+}
+.welcomeOrg .track div {
+  background: #24835b;
+}
+.school .pill {
+  justify-self: start;
+}
+.practice,
+.doc {
+  border-top: 1px solid var(--line);
+  padding-top: 17px;
+}
+.practice h3 svg {
+  color: #27805b;
+  margin-right: 6px;
+}
+.practice p,
+.doc small {
+  color: var(--muted);
+}
+.doc {
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  gap: 12px;
+  align-items: center;
+}
+.doc small {
+  display: block;
+  margin-top: 5px;
+}
+.doc .round {
+  background: var(--mint);
+  border: 0;
+}
+.schoolbox {
+  background: linear-gradient(170deg, #f4faed, white 60%);
+}
+.schoolbox .practice {
+  gap: 7px;
+}
+.school h2,
+.schoolbox h2,
+.paper h2 {
+  font-size: 25px;
+}
+dialog input[type="file"],
+dialog select {
+  width: 100%;
+  min-width: 0;
+}
+dialog label {
+  grid-template-columns: minmax(0, 1fr);
+}
+dialog input[type="file"]::file-selector-button {
+  border: none;
+  border-radius: 9px;
+  background: var(--mint);
+  padding: 9px;
+  color: var(--ink);
+  font-weight: 700;
+  cursor: pointer;
+}
+@media (max-width: 550px) {
+  .doc {
+    grid-template-columns: auto 1fr;
+  }
+  .doc button {
+    grid-column: 2;
+    justify-self: start;
+  }
+  .welcomeOrg .btn {
+    width: 100%;
+  }
+}
+@media print {
+  dialog[open] {
+    overflow: visible;
+    position: relative;
+    height: auto;
+  }
+  body:has(dialog[open]) {
+    overflow: visible;
+  }
+}

@@ -24,32 +24,9 @@ const btn = (a, t, css = "btn", more = "") =>
 const badge = (s, extra = "") => `<span class="pill ${extra}">${s}</span>`;
 const heading = (t, d) => `<h1>${t}</h1><p>${d}</p>`;
 const lessons = [
-  [
-    "Marketing digital",
-    "Un buen mensaje conecta una acción concreta con el cambio que produce. Protege la identidad de los participantes.",
-    "¿Qué publicarías para convocar apoyo?",
-    [
-      "Fotos identificables de los niños",
-      "La meta y el beneficio de cada compra",
-      "Datos de contacto de los menores",
-    ],
-  ],
-  [
-    "Formulación de proyectos",
-    "Convierte cada gasto en un hito con monto, entregable y una forma clara de comprobarlo.",
-    "¿Qué entregable se puede verificar?",
-    [
-      "Dos tambores con su factura de compra",
-      "Mejorar el barrio",
-      "Lograr más alegría",
-    ],
-  ],
-  [
-    "Contabilidad",
-    "El dinero recaudado puede seguir en custodia. Solo puedes gastar el monto liberado.",
-    "Si entran $650.000 y se liberan $500.000, ¿cuánto queda protegido?",
-    ["$650.000", "$500.000", "$150.000"],
-  ],
+  ["Marketing digital"],
+  ["Formulación de proyectos"],
+  ["Contabilidad"],
 ];
 let vision = false;
 let p,
@@ -212,7 +189,7 @@ function campaign() {
  ${badge("<i></i>" + (p.raised === p.goal ? "Meta alcanzada" : "En recaudación"))}</div>
  <div class="heroText"><div class="meta">
  ${btn("sealInfo", icon("badge-check") + "Sello Renova", "pill")}
- <span>${icon("map-pin")}Barranquilla, CO</span></div>
+ <span>${icon("map-pin")}${esc(p.org?.town || "Barranquilla")}, CO</span></div>
  ${heading(esc(p.title), esc(p.story))}
  <div class="funding"><div class="line"><div class="money"><span class="big">${cop(p.raised)}</span><small>de ${cop(p.goal)} COP</small></div><b class="percent">${pct}%</b></div>
  <div class="track"><div style="width:${pct}%"></div></div>
@@ -227,34 +204,203 @@ function campaign() {
 }
 function profile() {
   return `<div class="box stack"><div class="line"><h2>${esc(p.name)}</h2>${badge(icon("badge-check") + "Sello Renova")}</div>
- <p>Reciclando Sonrisas habilitó al colectivo después de completar los tres módulos de formación.</p>
+ ${bio()}<p>Reciclando Sonrisas habilitó al colectivo después de completar los tres módulos de formación.</p>
  ${lessons.map(([title]) => '<span class="row">' + icon("circle-check") + title + "</span>").join("")}
  ${page === "manage" ? btn("route", "Consultar ruta Renova", "outline") : ""}</div>`;
 }
+const files = {
+  rut: ["RUT", "Registro Único Tributario de la organización."],
+  camara: [
+    "Cámara de Comercio",
+    "Certificado de existencia y representación legal.",
+  ],
+  aval: [
+    "Aval comunitario",
+    "Carta de respaldo de una junta, escuela u otra entidad de tu comunidad.",
+  ],
+};
+const localPin =
+  '<label>Clave local de Fundación<input name="pin" type="password" required autocomplete="off"></label><small>En el equipo de la demo, consulta .local/revision.txt dentro del proyecto.</small>';
+function identityForm(create) {
+  const org = create ? {} : p.org || { name: p.name };
+  form(
+    create ? "Crea tu perfil" : "Edita tu perfil",
+    create ? "create" : "identity",
+    "<p>Presenta a tu colectivo. Esta información se verá en tu portafolio y en la campaña. Usa datos de ejemplo, sin información personal.</p>" +
+      field("Nombre de la organización", "name", org.name, 55) +
+      field("Municipio o localidad", "town", org.town) +
+      '<label>Línea de trabajo<select name="line" required><option value="">Elige la más cercana</option>' +
+      [
+        "Conservación",
+        "Economía circular",
+        "Turismo sostenible",
+        "Desarrollo territorial",
+      ]
+        .map((x) => `<option ${x === org.line ? "selected" : ""}>${x}</option>`)
+        .join("") +
+      "</select></label>" +
+      area(
+        "¿Qué hacen y para quién? · mínimo 20 caracteres",
+        "mission",
+        org.mission,
+        360,
+      ) +
+      area(
+        "Una experiencia que los represente · mínimo 12 caracteres",
+        "experience",
+        org.experience,
+        240,
+      ),
+    create ? "Crear perfil y continuar" : "Guardar perfil",
+  );
+}
+function bio() {
+  return p.org
+    ? `<p class="row">${icon("map-pin")}${esc(p.org.town)} · ${esc(p.org.line)}</p><p>${esc(p.org.mission)}</p><b>Trayectoria</b><p>${esc(p.org.experience)}</p>`
+    : "";
+}
+function outlinePlan() {
+  const q = p.plan;
+  return q
+    ? `<h3>${esc(q.title)}</h3><p>${esc(q.story)}</p><strong>Meta · ${cop(q.goal)} COP</strong>${q.steps.map((s, i) => `<div class="hint"><b>${i + 1}. ${esc(s.title)} · ${cop(s.amount)}</b><p>${esc(s.deliverable)}</p></div>`).join("")}`
+    : "";
+}
+function documents(admin = false) {
+  const count = Object.keys(p.docs || {}).length;
+  return `<section class="box stack paper"><div class="line wraprow"><h2>Documentos</h2>${badge(count + " de 3")}</div>
+ <small>Solo para la revisión local. Usa archivos ficticios sin datos personales. PDF, JPG o PNG de hasta 2 MB por archivo.</small>
+ ${Object.entries(files)
+   .map(([key, [title, help]]) => {
+     const d = p.docs?.[key];
+     return `<div class="doc"><span class="round">${icon(d ? "file-check-2" : "file-text")}</span><div><h3>${title}</h3><small>${d ? `Recibido · ${d.ext.toUpperCase()} · ${Math.ceil(d.size / 1000)} KB · ${time(d.date)}` : help}</small></div>
+ ${admin ? (d ? btn("downloadDoc:" + key, "Descargar", "outline") : "") : !p.requested && !p.sealed ? btn("document:" + key, d ? "Reemplazar" : "Cargar", d ? "text" : "outline") : ""}</div>`;
+   })
+   .join("")}</section>`;
+}
 function route() {
-  return `<section class="center"><div class="line wraprow">${badge("Organización")} ${btn("new", icon("plus") + "Nuevo proyecto", "outline")}</div>
- ${!p ? heading("Ruta Renova", "Crea un proyecto para iniciar tu formación.") : heading(esc(p.name), p.id ? "Tu campaña está publicada. Consulta los pagos o sube los soportes de cada hito." : "Prepara tu presupuesto y completa la formación. Con el sello podrás publicar.")}
- ${
-   !p
-     ? ""
-     : `<div class="box stack"><h2>${p.id ? esc(p.title) : "Plan de campaña"}</h2>
-${p.id ? btn("manage", "Gestionar campaña y evidencias") : btn("publish", p.sealed ? "Revisar y publicar proyecto" : "Definir meta, presupuesto e hitos")}
-${btn("journey", "Cómo funciona Stellar", "text")}</div>
-<div class="box stack"><div class="line"><h2>Ruta Renova</h2><strong>${p.lessons.length} de 3 módulos</strong></div>
- <div class="track"><div style="width:${(p.lessons.length * 100) / 3}%"></div></div>
- ${lessons
-   .map(
-     (
-       [t],
-       i,
-     ) => `<div class="line wraprow"><div class="row"><span class="round">${icon(["megaphone", "clipboard-list", "calculator"][i])}</span><h3>${t}</h3></div>
- ${p.lessons.includes(i) ? badge(icon("check") + "Completado") : btn("lesson:" + i, "Comenzar", "outline")}</div>`,
-   )
-   .join("")}</div>
- <div class="box stack"><div class="row">${icon("badge-check")}<h3>${p.sealed ? "Sello Renova otorgado" : "Habilitación por la fundación"}</h3></div>
- ${p.id ? badge("Publicado") : p.sealed ? badge("Publicación habilitada") : p.lessons.length === 3 ? "<p>Formación completa. En esta demo, cambia al perfil de la fundación para revisar el sello.</p>" : "<p>El sello se habilita al terminar los módulos.</p>"}</div>`
- }
- </section>`;
+  const top = `<div class="line wraprow"><div class="eyebrow">${icon("sprout")} Organización</div>${btn("new", icon("plus") + "Crear perfil", "outline")}</div>`;
+  if (!p)
+    return `<section class="center">${top}${heading("Tu camino en Renova", "Crea el perfil de tu organización para preparar tu primer proyecto.")}</section>`;
+  if (p.id)
+    return `<section class="center school">${top}<section class="welcomeOrg stack"><h1>Tu espacio en Renova</h1><p>¿Primera vez aquí? Crea tu perfil y aprende a preparar un proyecto con la Escuela Renova.</p><div>${btn("new", "Empezar con mi organización" + icon("arrow-right"))}</div></section>
+ <div class="box stack"><div class="line wraprow"><h2>Continuar un proyecto</h2>${btn("projects", "Cambiar proyecto", "text")}</div><strong>${esc(p.name)}</strong><p>${esc(p.title)}</p>${badge(icon("badge-check") + "Sello Renova")}${btn("manage", "Gestionar campaña y evidencias")}${p.org ? btn("portfolio", "Mi portafolio", "outline") : ""}</div></section>`;
+  const locked = p.requested || p.sealed,
+    done = Object.keys(p.docs || {}).length;
+  const ready = p.org && p.plan && done === 3 && p.lessons.length === 3;
+  const total =
+    Number(!!p.org) + Number(!!p.plan) + done + (p.work ? p.lessons.length : 0);
+  const next = !p.org
+    ? ["identity", "Completar mi perfil"]
+    : !p.plan
+      ? ["publish", "Preparar mi proyecto"]
+      : p.lessons.length < 3
+        ? [
+            "lesson:" + [0, 1, 2].find((i) => !p.work?.[i]),
+            "Continuar en la Escuela",
+          ]
+        : done < 3
+          ? [
+              "document:" + Object.keys(files).find((k) => !p.docs?.[k]),
+              "Cargar " +
+                files[Object.keys(files).find((k) => !p.docs?.[k])][0],
+            ]
+          : ["requestSeal", "Solicitar Sello Renova"];
+  return `<section class="center school">${top}
+ <section class="welcomeOrg stack"><div class="line wraprow">${badge(p.sealed ? "Sello Renova otorgado" : p.requested ? "Solicitud en revisión" : "Tu ruta al Sello Renova")}<strong>${total} de 8 pasos</strong></div>
+ <h1>${esc(p.name)}</h1><div class="track"><div style="width:${total * 12.5}%"></div></div>
+ ${p.feedback && !locked ? `<p class="hint">La fundación pide ajustar tu solicitud. ${esc(p.feedback)}</p>` : ""}
+ ${p.requested ? "<p>Reciclando Sonrisas revisará tu expediente. Podrás publicar cuando recibas el sello.</p>" : p.sealed ? btn("launch", "Revisar y publicar en Testnet") : btn(next[0], next[1] + icon("arrow-right"))}
+ </section>
+ <div class="box stack"><div class="line wraprow"><h2>Mi perfil</h2>${!locked ? btn("identity", p.org ? "Editar" : "Completar", "text") : ""}</div>${bio()}${p.org ? btn("portfolio", icon("download") + "Ver portafolio", "outline") : ""}</div>
+ <div class="box stack"><div class="line wraprow"><h2>Plan de campaña</h2>${!locked ? btn("publish", p.plan ? "Editar plan" : "Crear plan", "text") : ""}</div>${p.plan ? outlinePlan() : "<p>Define qué cambiará en tu comunidad y cuánto cuesta cada entrega.</p>"}</div>
+ ${classroom()}${documents()}
+ <section class="box stack"><h2>${icon("badge-check")} Sello Renova</h2><p>${p.sealed ? "Reciclando Sonrisas aprobó tu solicitud." : p.requested ? "Tu perfil y tu plan están protegidos durante la revisión." : "Completa tu perfil, el plan, las tres prácticas y los tres documentos. La fundación revisará tu solicitud."}</p>${!locked && ready ? btn("requestSeal", "Solicitar revisión") : ""}</section></section>`;
+}
+function application() {
+  if (!p.requested)
+    return `<div class="box stack"><h3>${esc(p.name)}</h3><p>${p.feedback ? "Correcciones solicitadas" : "Esperando la solicitud de la organización."}</p></div>`;
+  return `<div class="box stack"><h2>Solicitud de sello</h2>${bio()}${outlinePlan()}${classroom()}</div>${documents(true)}
+ <div class="box stack"><p>Revisa la identidad, el respaldo comunitario y los ejercicios antes de decidir. Recibir un archivo no acredita su autenticidad.</p>
+ ${btn("returnSeal", "Pedir correcciones", "outline")}${btn("seal", "Otorgar Sello Renova")}</div>`;
+}
+function classroom() {
+  const q = p.plan;
+  return `<section class="box stack schoolbox"><div class="line wraprow"><h2>Escuela Renova</h2>${badge((p.work ? p.lessons.length : 0) + " de 3")}</div>
+ <p>${q ? "Practica con " + esc(q.title) + ". Tus respuestas acompañarán la solicitud de sello." : "Guarda tu plan para empezar las tres prácticas con tu propio presupuesto."}</p>
+ ${[
+   "Invita a tu comunidad",
+   "Convierte un hito en una entrega verificable",
+   "Aprende a calcular el saldo protegido",
+ ]
+   .map((intro, i) => {
+     const w = p.work?.[i];
+     return `<div class="practice stack"><div class="line wraprow"><h3>${icon(["megaphone", "clipboard-list", "calculator"][i])} ${lessons[i][0]}</h3>
+ ${q && !p.sealed && !p.requested ? btn("lesson:" + i, w ? "Mejorar" : "Practicar", "outline") : badge(w ? "Completado" : "Pendiente")}</div>
+ <p>${w ? (i === 0 ? esc(w.audience) + " · " + esc(w.message) : i === 1 ? esc(q.steps[w.step].title) + " · " + esc(w.proof) : cop(w.balance) + " en custodia · " + esc(w.record)) : intro}</p></div>`;
+   })
+   .join("")}</section>`;
+}
+function exercise(i) {
+  const q = p.plan,
+    w = p.work?.[i] || {},
+    first = q.steps[0];
+  const context = `<div class="hint"><b>${esc(q.title)} · ${cop(q.goal)}</b><p>${esc(q.story)}</p></div>`;
+  const tasks = [
+    "<p>Una buena invitación explica qué cambia, para quién y cómo ayudar. Evita nombres o fotos de menores.</p>" +
+      field("¿A quién quieres llegar?", "audience", w.audience, 75) +
+      area(
+        "Escribe tu invitación · mínimo 30 caracteres",
+        "message",
+        w.message,
+        280,
+      ) +
+      '<output class="hint" id="preview"></output>',
+    '<p>Una entrega se puede comprobar. Elige un hito y describe qué prueba mostrarías y cómo se revisaría.</p><label>Tu hito<select name="step">' +
+      q.steps
+        .map(
+          (s, j) =>
+            `<option value="${j}" ${j === w.step ? "selected" : ""}>${esc(s.title)} · ${cop(s.amount)}</option>`,
+        )
+        .join("") +
+      '</select></label><output class="hint" id="target"></output>' +
+      area(
+        "¿Qué soporte presentarías y qué debería demostrar? · mínimo 20 caracteres",
+        "proof",
+        w.proof,
+        240,
+      ),
+    `<p>Imagina que alcanzaste tu meta completa. Tesorería libera únicamente el primer pago bruto por <b>${esc(first.title)} (${cop(first.amount)})</b>. El resto sigue en custodia.</p>
+ <label>¿Cuánto queda protegido en COP?<input name="balance" type="number" min="0" step="1" required value="${w.balance ?? ""}"></label><output class="hint" id="math" aria-live="polite"></output>` +
+      area(
+        "¿Cómo registrarías ese pago y su soporte? · mínimo 12 caracteres",
+        "record",
+        w.record,
+        200,
+      ),
+  ];
+  form(lessons[i][0], "lesson:" + i, context + tasks[i], "Guardar práctica");
+  const f = $("dialog form");
+  f.oninput = () => {
+    if (i === 0)
+      $("#preview").textContent =
+        "Vista previa · " +
+        (f.elements.message.value || "Tu invitación aparecerá aquí");
+    if (i === 1)
+      $("#target").textContent =
+        "Entregable acordado · " + q.steps[f.elements.step.value].deliverable;
+    if (i === 2)
+      $("#math").textContent =
+        f.elements.balance.value === ""
+          ? "Pista · Saldo = meta − pago bruto"
+          : Number(f.elements.balance.value) === q.goal - first.amount
+            ? "¡Correcto! Ese saldo sigue protegido."
+            : "Vuelve a intentarlo. Resta " +
+              cop(first.amount) +
+              " a " +
+              cop(q.goal) +
+              ".";
+  };
+  f.oninput();
 }
 function reviewCards() {
   return p.steps
@@ -286,18 +432,23 @@ function foundation() {
     .filter(
       (x) =>
         x.key !== p.key &&
-        x.requests?.some(
-          (r) => r.status === "Pendiente" && Date.now() - r.date < 86400000,
-        ),
+        (x.requested ||
+          x.requests?.some(
+            (r) => r.status === "Pendiente" && Date.now() - r.date < 86400000,
+          )),
     )
     .map((x) =>
-      btn("inbox:" + x.key, "Aportes por revisar · " + esc(x.title), "outline"),
+      btn(
+        "inbox:" + x.key,
+        x.requested
+          ? "Revisar sello · " + esc(x.name)
+          : "Aportes por revisar · " + esc(x.title),
+        "outline",
+      ),
     )
     .join("")}</div>${requests(true)}
 
- <div class="box stack"><div class="line"><h3>${esc(p.name)}</h3>${badge(p.lessons.length + "/3 módulos")}</div>
- ${p.sealed ? '<span class="text">' + icon("badge-check") + " Sello Renova otorgado</span>" : p.lessons.length === 3 ? btn("seal", "Otorgar Sello Renova") : btn("route", "Revisar formación", "outline")}
- </div>${
+ ${p.sealed ? badge(icon("badge-check") + "Sello Renova otorgado") : application()}${
    p.id
      ? `<div class="stack">
  <div class="box stack"><h3>${esc(p.title)}</h3>
@@ -506,8 +657,7 @@ async function perform(action, b) {
               "choice " + (p?.key === x.key ? "selected" : ""),
             ),
           )
-          .join("") +
-          (page === "foundation" ? "" : btn("new", "Nuevo proyecto")),
+          .join("") + (page === "foundation" ? "" : btn("new", "Crear perfil")),
       );
       break;
     case "pick":
@@ -521,38 +671,67 @@ async function perform(action, b) {
       );
       break;
     case "new":
-      form(
-        "Nuevo proyecto",
-        "create",
-        field("Nombre del colectivo", "name", "", 55) +
-          "<small>Usa un nombre ficticio. Cada proyecto inicia su propia ruta de formación.</small>",
-        "Continuar al presupuesto",
+      identityForm(true);
+      break;
+    case "identity":
+      identityForm(false);
+      break;
+    case "lesson":
+      exercise(i);
+      break;
+    case "portfolio":
+      modal(
+        "Portafolio Renova",
+        `<h2>${esc(p.name)}</h2>${bio()}${outlinePlan()}${btn("print", icon("printer") + "Imprimir o guardar PDF")}`,
       );
       break;
-    case "lesson": {
-      const [title, intro, q, answers] = lessons[i];
+    case "document":
       form(
-        title,
+        files[k][0],
         action,
-        `<p>${intro}</p><strong>${q}</strong>` +
-          answers
-            .map(
-              (v, j) =>
-                `<label class="choice"><input type="radio" required name="answer" value="${j}">${v}</label>`,
-            )
-            .join(""),
-        "Validar respuesta",
+        `<p>${files[k][1]}</p><label>Selecciona un archivo<input required type="file" name="file" accept=".pdf,.jpg,.jpeg,.png"></label><small>Demo local · Solo documentos ficticios sin información personal. Hasta 2 MB. No se envían a Stellar ni a servicios de IA.</small>`,
+        p.docs?.[k] ? "Reemplazar archivo" : "Guardar documento",
       );
       break;
-    }
+    case "requestSeal":
+      form(
+        "Solicitar el Sello Renova",
+        action,
+        "<p>Enviarás tu perfil, plan, tres prácticas y documentos para revisión local. Mientras la fundación decide, quedarán bloqueados para edición.</p>",
+        "Enviar a la fundación",
+      );
+      break;
+    case "launch":
+      form(
+        "Publicar campaña",
+        "launch",
+        outlinePlan() +
+          "<p>Se creará un contrato en Stellar Testnet con estos montos. Los documentos permanecen en el servidor local.</p>",
+        "Publicar en Stellar Testnet",
+      );
+      break;
+    case "downloadDoc":
+      form(files[k][0], action, localPin, "Descargar archivo");
+      break;
     case "seal":
-      await post({ action: a });
-      modal("Sello Renova otorgado", btn("route", "Volver a la organización"));
-      celebrate(
-        "¡Publicación habilitada!",
-        "Revisa tu presupuesto antes de publicar.",
+      form(
+        "Otorgar Sello Renova",
+        action,
+        '<label class="choice"><input type="checkbox" name="checked" required>Revisé el perfil, los documentos y las prácticas de esta organización.</label>' +
+          localPin,
+        "Confirmar sello",
       );
       break;
+    case "returnSeal":
+      form(
+        "Pedir correcciones",
+        action,
+        area("¿Qué debe mejorar? · mínimo 10 caracteres", "feedback", "", 240) +
+          localPin,
+        "Devolver a la organización",
+      );
+      break;
+
     case "sealInfo":
       modal("Sello Renova", profile());
       break;
@@ -561,13 +740,14 @@ async function perform(action, b) {
       const d =
         a === "sample"
           ? sample
-          : JSON.parse(localStorage.getItem(planKey()) || "null") || {
+          : JSON.parse(localStorage.getItem(planKey()) || "null") ||
+            p.plan || {
               steps: [{}],
             };
       form(
         "Plan de campaña",
         "publish",
-        `<small>Se guarda automáticamente en este navegador. ${p.sealed ? "Al publicar se fijan los montos en Stellar." : "Para publicar necesitas el Sello Renova."}</small>` +
+        `<small>El borrador se guarda en este navegador. ${p.lessons.length ? "Cambiar el plan reinicia las prácticas para que reflejen la nueva versión." : ""} ${p.sealed ? "Al publicar se fijan los montos en Stellar." : "Para publicar necesitas el Sello Renova."}</small>` +
           (!d.title
             ? btn("sample", "Cargar ejemplo de tambores", "text")
             : "") +
@@ -580,9 +760,7 @@ async function perform(action, b) {
           btn("add", icon("plus") + "Añadir hito", "outline") +
           '<output class="hint" id="total"></output>' +
           "<small>Trustless Work Multi-Release V1 · Cada hito se aprueba y paga por separado. El contrato descuenta un 0,3 % al liberar fondos de prueba.</small>",
-        p.sealed
-          ? "Publicar en Stellar Testnet"
-          : "Guardar y seguir a formación",
+        p.sealed ? "Publicar en Stellar Testnet" : "Guardar plan y practicar",
       );
       updatePlan();
       break;
@@ -834,37 +1012,102 @@ dialog.addEventListener("submit", (e) => {
     const fd = new FormData(form),
       d = Object.fromEntries(fd);
     const [action, id] = form.dataset.action.split(":");
-    if (action === "create") {
-      await post({ action, name: d.name });
+    if (action === "create" || action === "identity") {
+      await post({ ...d, action });
       goto("route");
-      await perform("publish");
+      notice("Perfil guardado. Continúa con tu plan.");
+      return;
+    }
+    if (action === "downloadDoc") {
+      const res = await fetch("/api", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ action, key: p.key, pin: d.pin, slot: id }),
+      });
+      if (!res.ok) throw Error((await res.json()).error);
+      const a = document.createElement("a");
+      a.href = URL.createObjectURL(await res.blob());
+      a.download = id + "." + p.docs[id].ext;
+      a.click();
+      setTimeout(() => URL.revokeObjectURL(a.href), 30000);
+      dialog.close();
+      return;
+    }
+    if (action === "document") {
+      if (!d.file.size || d.file.size > 2000000)
+        throw Error("Selecciona un archivo de hasta 2 MB.");
+      const file = await new Promise((ok, fail) => {
+        const reader = new FileReader();
+        reader.onload = () => ok(reader.result.split(",")[1]);
+        reader.onerror = () => fail(Error("No se pudo leer el archivo."));
+        reader.readAsDataURL(d.file);
+      });
+      await post({ action, file, slot: id });
+      notice("Documento recibido en este equipo.");
+      return;
+    }
+    if (["requestSeal", "seal", "returnSeal"].includes(action)) {
+      await post({ ...d, action });
+      goto(page);
+      if (action === "seal") {
+        modal(
+          "Sello Renova otorgado",
+          btn("route", "Volver a la organización"),
+        );
+        celebrate(
+          "¡Publicación habilitada!",
+          "La organización ya puede publicar su campaña.",
+        );
+      } else
+        notice(
+          action === "requestSeal"
+            ? "Solicitud enviada. Sigue su estado en Mi proyecto."
+            : "Correcciones enviadas.",
+        );
+      return;
     }
     if (action === "lesson") {
-      await post({ action, id: Number(id), answer: Number(d.answer) });
-      notice("Módulo completado");
+      await post({
+        ...d,
+        action,
+        id: Number(id),
+        step: Number(d.step),
+        balance: Number(d.balance),
+      });
+      const next = [0, 1, 2].find((i) => !p.work[i]);
+      modal(
+        "¡Práctica completada!",
+        `<p>${["Ya tienes una invitación para compartir tu proyecto.", "Definiste cómo comprobar una entrega.", "Ya puedes distinguir el dinero liberado del dinero en custodia."][Number(id)]}</p>${next === undefined ? btn("route", "Revisar mi solicitud") : btn("lesson:" + next, "Continuar con " + lessons[next][0])}${btn("close", "Cerrar", "text")}`,
+      );
+      return;
+    }
+    if (action === "launch") {
+      await post({ action: "publish" });
+      goto("manage");
+      return;
     }
     if (action === "publish") {
       updatePlan();
-      if (!p.sealed) {
-        goto("route");
-        notice("Plan guardado en este navegador");
-        return;
-      }
-      const steps = fd.getAll("cost").map((v, j) => ({
-        title: fd.getAll("titleStep")[j],
-        deliverable: fd.getAll("deliverable")[j],
-        amount: Number(v),
-      }));
+      const steps = fd
+        .getAll("cost")
+        .map((v, j) => ({
+          title: fd.getAll("titleStep")[j],
+          deliverable: fd.getAll("deliverable")[j],
+          amount: Number(v),
+        }));
       await post({
-        action,
+        action: "plan",
         title: d.title,
         story: d.story,
         goal: Number(d.goal),
         steps,
       });
       localStorage.removeItem(planKey());
-      goto("manage");
+      goto("route");
+      notice("Plan guardado. Ya puedes practicar en la Escuela.");
+      return;
     }
+
     if (action === "donate") {
       await post({ ...d, action: "screen", amount: Number(d.amount) });
       const row = p.requests[0];
@@ -1070,12 +1313,12 @@ const organizer = [
   [
     "sprout",
     "Cuéntanos tu idea",
-    "Selecciona Nuevo proyecto para iniciar uno. Si ya empezaste, usa el icono de capas para elegir tu organización.",
+    "Selecciona Crear perfil, presenta a tu colectivo y prepara tu plan. Si ya empezaste, usa el icono de capas para elegir tu organización.",
   ],
   [
     "graduation-cap",
     "Prepara tu campaña",
-    "Distribuye la meta entre entregas y completa los tres módulos. Reciclando Sonrisas revisa tu formación y concede el Sello Renova.",
+    "Completa las prácticas de tu proyecto, sube los tres documentos y solicita el sello. Reciclando Sonrisas revisa tu formación y concede el Sello Renova.",
   ],
   [
     "clipboard-list",
