@@ -1,3 +1,4 @@
+import { configured } from "./lib/gemini.js";
 import { school, schoolActions, register, download } from "./lib/school.js";
 import { gate } from "./lib/gate.js";
 import { report } from "./public/report.js";
@@ -13,6 +14,7 @@ import {
   readEscrow,
 } from "./lib/project.js";
 
+if (existsSync(".env")) process.loadEnvFile(".env");
 function withCodes(p) {
   return {
     ...p,
@@ -75,7 +77,7 @@ createServer(async (req, res) => {
         return send(200, {
           projects: projects.map(withCodes),
           sample,
-          vision: !!process.env.GEMINI_API_KEY,
+          vision: configured(),
         });
       if (path === "/report") {
         const p = projects.find((x) => x.key === url.searchParams.get("key"));
