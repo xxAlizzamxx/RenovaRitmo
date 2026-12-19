@@ -1,3 +1,4 @@
+import { school, schoolActions, register, download } from "./lib/school.js";
 import { gate } from "./lib/gate.js";
 import { report } from "./public/report.js";
 import { createServer } from "node:http";
@@ -5,7 +6,6 @@ import { readFileSync, existsSync } from "node:fs";
 import {
   act,
   challenge,
-  draft,
   projects,
   verify,
   check,
@@ -16,6 +16,12 @@ import {
 function withCodes(p) {
   return {
     ...p,
+    docs: Object.fromEntries(
+      Object.entries(p.docs || {}).map(([key, { ext, size, date }]) => [
+        key,
+        { ext, size, date },
+      ]),
+    ),
     steps: p.steps.map((s, i) => ({ ...s, code: challenge(p, i) })),
   };
 }
@@ -129,9 +135,23 @@ createServer(async (req, res) => {
         chunks.push(part);
       }
       const data = JSON.parse(Buffer.concat(chunks));
-      if (data.action === "create") return send(200, draft(data.name));
+      if (data.action === "create") return send(200, withCodes(register(data)));
       const p = projects.find((x) => x.key === data.key);
       check(p, "No se encontró el proyecto.");
+      if (data.action === "downloadDoc") {
+        const file = download(p, data);
+        res.setHeader(
+          "Content-Disposition",
+          'attachment; filename="' +
+            data.slot +
+            "." +
+            p.docs[data.slot].ext +
+            '"',
+        );
+        return send(200, file, "application/octet-stream");
+      }
+      if (schoolActions.includes(data.action))
+        return send(200, withCodes(await school(p, data)));
       if (["screen", "decide", "donate"].includes(data.action))
         return send(200, withCodes(await gate(p, data)));
       return send(200, withCodes(await act(p, data)));
