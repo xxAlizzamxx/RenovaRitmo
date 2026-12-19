@@ -10,9 +10,10 @@
     "test": "node --test test/*.test.js",
     "contract": "stellar contract build --manifest-path contract/Cargo.toml",
     "seed": "node scripts/seed.js",
-    "verify": "node scripts/audit.js",
+    "verify": "node scripts/verify-trustless.js",
     "demo": "npm run seed && npm start",
-    "postcontract": "node scripts/store-wasm.js"
+    "postcontract": "node scripts/store-wasm.js",
+    "verify:legacy": "node scripts/audit.js"
   },
   "dependencies": {
     "@fontsource-variable/bricolage-grotesque": "^5.3.2",

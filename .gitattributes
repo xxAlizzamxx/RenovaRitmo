@@ -1,1 +1,2 @@
 demo/acta-entrega.txt -text
+demo/sonido.txt -text whitespace=cr-at-eol

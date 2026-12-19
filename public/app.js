@@ -96,12 +96,27 @@ async function post(data) {
   render();
 }
 const pending = () => p.steps.findIndex((x) => !x.released);
+const multi = () => p?.provider === "trustless-work-v1";
+const xlm = (stroops) =>
+  (stroops / 10000000).toLocaleString("es-CO", { maximumFractionDigits: 7 }) +
+  " XLM";
+function twSummary() {
+  const fee = p.steps.reduce(
+    (total, s) => total + (s.released ? s.feeStroops : 0),
+    0,
+  );
+  return `<div class="stack tw">
+ <b>Trustless Work · Multi-Release V1</b>
+ <div class="line">Neto al colectivo <strong>${xlm(p.paid * 1000 - fee)}</strong></div>
+ <div class="line">Comisión del 0,3 % <strong>${xlm(fee)}</strong></div>
+ <small>La comisión se descuenta del monto bruto de cada pago en Testnet.</small></div>`;
+}
 function step(s, i) {
-  const ready = i === pending() && p.raised - p.paid >= s.amount;
+  const ready = (multi() || i === pending()) && p.raised - p.paid >= s.amount;
   const state = s.released
     ? badge(icon("check") + "Liberado")
     : s.digest
-      ? badge("En revisión", "warm")
+      ? badge(s.approved ? "Aprobado" : "En revisión", "warm")
       : ready
         ? badge(s.note ? "Por corregir" : "Listo para evidencia", "warm")
         : badge(icon("lock-keyhole") + "En espera", "gray");
@@ -111,13 +126,14 @@ function step(s, i) {
  <div class="row">${state}${icon("chevron-down").replace("<svg", '<svg class="arrow"')}</div>
  </summary><div class="stack inner">
  <p>${esc(s.deliverable)}</p>
+ ${multi() && s.released ? `<small>Recibido por el colectivo · ${xlm(s.amount * 1000 - s.feeStroops)} · Comisión ${xlm(s.feeStroops)}</small>` : ""}
  ${s.note ? `<p class="hint">La fundación pide corregir este punto. ${esc(s.note)}</p>` : ""}
  ${
    s.digest
      ? `<div class="line wraprow">${btn("proof:" + i, icon("file-check-2") + "Consultar evidencia", "text")}${s.released ? explorer(s.released, "Ver pago") : btn("foundation", "Ir a revisión", "text")}</div>`
      : ready
-       ? btn("evidence", icon("upload") + "Subir evidencia", "outline")
-       : `<small>${i === pending() ? "Faltan " + cop(s.amount - p.raised + p.paid) + " para cubrir este hito." : "Se habilita después del hito anterior."}</small>`
+       ? btn("evidence:" + i, icon("upload") + "Subir evidencia", "outline")
+       : `<small>${multi() || i === pending() ? "Faltan " + cop(s.amount - p.raised + p.paid) + " para cubrir este hito." : "Se habilita después del hito anterior."}</small>`
  }
  </div></details>`;
 }
@@ -136,10 +152,11 @@ function historyView() {
 }
 function balance() {
   return `<aside class="balance"><div class="row"><span class="round">${icon("shield-check")}</span><h3>Fondos protegidos</h3></div>
- <p>El contrato en Stellar guarda cada aporte hasta que la fundación aprueba la evidencia.</p>
+ <p>${multi() ? "Cada hito se paga por separado. La fundación aprueba el soporte y tesorería firma el pago." : "El contrato en Stellar guarda cada aporte hasta que la fundación aprueba la evidencia."}</p>
  <div class="line">Recaudado<strong>${cop(p.raised)}</strong></div>
- <div class="line">Liberado<strong>${cop(p.paid)}</strong></div><hr>
+ <div class="line">${multi() ? "Liberado bruto" : "Liberado"}<strong>${cop(p.paid)}</strong></div><hr>
  <div class="line"><b>En custodia</b><strong>${cop(p.raised - p.paid)} COP</strong></div>
+ ${multi() ? twSummary() : ""}
  ${btn("verify", icon("scan-line") + "Verificar en Stellar", "outline")}
  <a class="mini" style="justify-content:center" href="/report?key=${p.key}" download>${icon("download")}Descargar informe verificable</a>
  </aside>`;
@@ -156,7 +173,7 @@ function campaign() {
  ${heading(esc(p.title), esc(p.story))}
  <div class="funding"><div class="line"><div class="money"><span class="big">${cop(p.raised)}</span><small>de ${cop(p.goal)} COP</small></div><b class="percent">${pct}%</b></div>
  <div class="track"><div style="width:${pct}%"></div></div>
- <div class="line"><small class="mini">${icon("users")}${p.log.filter((e) => e.donation).length} ${p.log.filter((e) => e.donation).length === 1 ? "aporte" : "aportes"}</small><small class="mini">${icon("shield-check")}Protegido por Stellar</small></div></div>
+ <div class="line"><small class="mini">${icon("users")}${p.log.filter((e) => e.donation).length} ${p.log.filter((e) => e.donation).length === 1 ? "aporte" : "aportes"}</small><small class="mini">${icon("shield-check")}${multi() ? "Trustless Work" : "Protegido por Stellar"}</small></div></div>
  <div class="row">${pct < 100 ? btn("donate", icon("heart") + "Hacer un aporte", "btn donate") : btn("history", icon("check") + "Meta cubierta · Ver aportes", "btn donate")}
  ${btn("share", icon("share-2"), "sq share", 'aria-label="Compartir campaña" title="Compartir campaña"')}</div>
  </div></section>
@@ -193,6 +210,27 @@ function route() {
  }
  </section>`;
 }
+function reviewCards() {
+  return p.steps
+    .map((s, i) => {
+      if (s.released || !s.digest) return "";
+      return `<section class="stack hint">
+ <h3>Hito ${i + 1} · ${esc(s.title)}</h3>
+ <p>Presupuesto bruto ${cop(s.amount)} COP · ${xlm(s.amount * 1000)}</p>
+ ${proofInfo(s)}
+ ${
+   s.approved
+     ? explorer(s.approved, "Aprobación confirmada") +
+       btn("pay:" + i, "Tesorería · Liberar " + xlm(s.amount * 1000))
+     : '<div class="row wraprow">' +
+       btn("reject:" + i, "Pedir corrección", "outline") +
+       btn("authorize:" + i, "Aprobar evidencia") +
+       "</div>"
+ }
+ </section>`;
+    })
+    .join("");
+}
 function foundation() {
   if (!p) return route();
   const i = pending(),
@@ -206,11 +244,13 @@ function foundation() {
      ? `<div class="stack">
  <div class="box stack"><h3>${esc(p.title)}</h3>
  ${
-   s?.digest
-     ? `<p>Hito ${i + 1} · ${esc(s.title)} · ${cop(s.amount)} COP</p>${proofInfo(s)}
+   multi() && p.steps.some((x) => x.digest && !x.released)
+     ? reviewCards()
+     : s?.digest
+       ? `<p>Hito ${i + 1} · ${esc(s.title)} · ${cop(s.amount)} COP</p>${proofInfo(s)}
  <div class="row wraprow">${btn("reject", "Pedir corrección", "outline")}${btn("approve", "Aprobar y liberar " + cop(s.amount))}</div>`
-     : "<p>Sin evidencias pendientes de revisión.</p>" +
-       btn("campaign", "Ver campaña", "outline")
+       : "<p>Sin evidencias pendientes de revisión.</p>" +
+         btn("campaign", "Ver campaña", "outline")
  }</div>
  ${balance()}<h2>Registro de operaciones</h2>${historyView()}</div>`
      : p.sealed
@@ -262,7 +302,7 @@ async function compare(hex) {
 async function perform(action, b) {
   const [a, k] = action.split(":"),
     i = Number(k);
-  const s = p?.steps[pending()];
+  const s = p?.steps[Number.isInteger(i) ? i : pending()];
   switch (a) {
     case "close":
       dialog.close();
@@ -285,7 +325,7 @@ async function perform(action, b) {
     case "network":
       modal(
         "Stellar Testnet",
-        "<p>Todos los movimientos usan XLM de prueba. Los valores en pesos son una escala ilustrativa fija de 1 XLM por 10.000 COP. No se mueve dinero real.</p><p>Este prototipo local permite alternar entre donante, organización y fundación. Las tres cuentas son de demostración.</p>",
+        "<p>Todos los movimientos usan XLM de prueba. Los valores en pesos son una escala ilustrativa fija de 1 XLM por 10.000 COP. No se mueve dinero real.</p><p>Este prototipo local permite alternar entre donante, organización y fundación. Las cuentas de demostración se firman en este servidor local. Trustless Work usa dos firmas distintas para aprobar y pagar.</p>",
       );
       break;
     case "projects":
@@ -354,7 +394,7 @@ async function perform(action, b) {
           d.steps.map(milestone).join("") +
           "</div>" +
           btn("add", icon("plus") + "Añadir hito", "outline") +
-          "<small>Revisa montos y orden. Al publicar se fijan en el contrato de prueba.</small>",
+          "<small>Trustless Work Multi-Release V1 · Cada hito se aprueba y paga por separado. El contrato descuenta un 0,3 % al liberar fondos de prueba.</small>",
         "Publicar en Stellar Testnet",
       );
       break;
@@ -371,7 +411,7 @@ async function perform(action, b) {
       form(
         "Hacer un aporte",
         "donate",
-        `<p>Tu aporte se guarda en el contrato hasta la aprobación de cada hito.</p>
+        `<p>${multi() ? "Trustless Work protege tu aporte hasta la liberación por hito. Se descuenta un 0,3 % en cada pago." : "Tu aporte se guarda en el contrato hasta la aprobación de cada hito."}</p>
   <div class="row">${[25000, 50000, 100000]
     .filter((x) => x < left)
     .concat(left)
@@ -410,7 +450,7 @@ async function perform(action, b) {
     case "evidence":
       form(
         "Subir evidencia",
-        "submit",
+        "submit:" + i,
         `<strong>${esc(s.title)} · ${cop(s.amount)}</strong><p>${esc(s.deliverable)}</p>
  ${area("Resumen público", "summary")}<label>Soporte anonimizado · Hasta 2 MB<input type="file" name="file" required accept=".pdf,.txt,.jpg,.png,.jpeg"></label>
  <small>Usa un soporte ficticio sin datos personales ni fotos de menores. El archivo y el resumen se guardan en este equipo. Solo su huella va a Stellar.</small>`,
@@ -428,6 +468,41 @@ async function perform(action, b) {
       if (!(await compare(digest)))
         throw Error("La huella del archivo cambió.");
       b.textContent = "✓ Archivo íntegro";
+      break;
+    }
+    case "authorize":
+      modal(
+        "Aprobar evidencia",
+        `<p>Hito ${i + 1} · ${esc(s.title)}</p>
+   <p>La aprobación de la fundación es irreversible. El dinero seguirá en custodia hasta la firma de tesorería.</p>
+   ${btn("signApproval:" + i, "Confirmar aprobación")}`,
+      );
+      break;
+    case "pay":
+      modal(
+        "Liberar pago",
+        `<p>Hito ${i + 1} · ${esc(s.title)}</p>
+   <div class="line">Salida del escrow <b>${xlm(s.amount * 1000)}</b></div>
+   <div class="line">Comisión del 0,3 % <b>${xlm(s.amount * 3)}</b></div>
+   <div class="line">Neto al colectivo <b>${xlm(s.amount * 997)}</b></div>
+   ${btn("signPayment:" + i, "Firmar pago en Testnet")}`,
+      );
+      break;
+    case "signApproval":
+    case "signPayment": {
+      if (!(await compare(s.digest)))
+        throw Error("El archivo cambió. Operación bloqueada.");
+      const approve = a === "signApproval";
+      await post({
+        action: approve ? "approve" : "release",
+        index: i,
+        digest: s.digest,
+      });
+      notice(
+        approve
+          ? "Aprobación confirmada. El saldo sigue en custodia."
+          : "Pago confirmado por Stellar Testnet.",
+      );
       break;
     }
     case "approve":
@@ -450,7 +525,7 @@ async function perform(action, b) {
     case "reject":
       form(
         "Solicitar corrección",
-        "reject",
+        "reject:" + (multi() ? i : pending()),
         area("¿Qué debe corregir el colectivo?", "note", "", 200),
         "Devolver sin liberar fondos",
       );
@@ -462,7 +537,7 @@ async function perform(action, b) {
         `<div>${badge(match ? "✓ El registro coincide" : "Hay diferencias", match ? "" : "warm")}</div>
   <p>Lectura directa del contrato en Stellar Testnet. Se comparan la meta, los aportes, los pagos y las huellas de evidencia.</p>
   ${["Recaudado", "Liberado", "En custodia"].map((t, j) => `<div class="line">${t}<b>${[state.raised, state.paid, state.raised - state.paid][j] / 10000} XLM</b></div>`).join("")}
-  <small>${state.proofs.length === 1 ? "1 evidencia aprobada" : state.proofs.length + " evidencias aprobadas"} · ${state.pending ? "1 en revisión" : "0 pendientes"}</small>
+  ${multi() ? `<b>Trustless Work · Multi-Release V1</b>${state.steps.map((m, j) => `<div class="line">Hito ${j + 1} · ${xlm(m.amount * 1000)}${badge(m.released ? "Liberado" : m.approved ? "Aprobado" : m.digest ? "Con soporte" : "Pendiente")}</div>`).join("")}<small>Comisiones pagadas · ${xlm(state.feeStroops)}</small>` : `<small>${state.proofs.length === 1 ? "1 evidencia aprobada" : state.proofs.length + " evidencias aprobadas"} · ${state.pending ? "1 en revisión" : "0 pendientes"}</small>`}
   <code>${p.id}</code>${explorer(p.id, "Abrir contrato en el explorador", "contract")}`,
       );
       break;
@@ -556,15 +631,15 @@ dialog.addEventListener("submit", (e) => {
         r.onerror = fail;
         r.readAsDataURL(d.file);
       });
-      await post({ action, summary: d.summary, file, index: pending() });
+      await post({ action, summary: d.summary, file, index: Number(id) });
       notice("Evidencia enviada a la fundación");
     }
     if (action === "reject") {
       await post({
         action: "review",
         approve: false,
-        index: pending(),
-        digest: p.steps[pending()].digest,
+        index: Number(id),
+        digest: p.steps[Number(id)].digest,
         note: d.note,
       });
       notice("Corrección solicitada. El saldo sigue protegido.");
@@ -575,7 +650,10 @@ async function init() {
   const data = await api("/api");
   projects = data.projects;
   sample = data.sample;
-  p = projects.find((x) => x.key === location.hash.slice(1)) ?? projects[0];
+  p =
+    projects.find((x) => x.key === location.hash.slice(1)) ??
+    projects.find((x) => x.provider === "trustless-work-v1") ??
+    projects[0];
   goto(p?.id ? "campaign" : "route");
 }
 init().catch((e) => (main.textContent = e.message));

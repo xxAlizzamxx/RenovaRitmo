@@ -5,6 +5,38 @@ function verifyReport() {
       n.toString(16).padStart(2, "0"),
     ).join("");
   const bytes = (s) => Uint8Array.from(atob(s), (c) => c.charCodeAt(0));
+  const method = (op) =>
+    atob(op.parameters[1].value).slice(8).replace(/\0+$/, "");
+  const readIndex = (op, n) =>
+    new DataView(bytes(op.parameters[n].value).buffer).getUint32(4);
+  // Decode the V1 vector with exactly one MilestoneUpdate.
+  function checkUpdate(value, digest, index) {
+    const raw = bytes(value);
+    const view = new DataView(raw.buffer);
+    let cursor = 0;
+    function expect(n) {
+      if (view.getUint32(cursor) !== n) throw Error("invalid");
+      cursor += 4;
+    }
+    function text(type, str) {
+      expect(type);
+      expect(str.length);
+      if (
+        new TextDecoder().decode(raw.slice(cursor, cursor + str.length)) !== str
+      )
+        throw Error("invalid");
+      cursor += 4 * Math.ceil(str.length / 4);
+    }
+    [16, 1, 1, 17, 1, 3].forEach(expect);
+    text(15, "evidence");
+    text(14, digest);
+    text(15, "index");
+    expect(3);
+    expect(index);
+    text(15, "status");
+    text(14, "Completed");
+    if (cursor !== raw.length) throw Error("invalid");
+  }
   const contract = document.querySelector("#contract").textContent;
   document.querySelectorAll("input[type=file]").forEach((input) => {
     input.onchange = async () => {
@@ -36,8 +68,7 @@ function verifyReport() {
       let raised = 0,
         paid = 0;
       const rows = [...document.querySelectorAll("[data-tx]")];
-      for (const row of rows) {
-        const { tx, amount, index, digest } = row.dataset;
+      async function operation(tx) {
         if (!/^[a-f0-9]{64}$/.test(tx) || hashes.has(tx))
           throw Error("invalid");
         hashes.add(tx);
@@ -53,10 +84,76 @@ function verifyReport() {
         if (
           ops.length !== 1 ||
           !op.transaction_successful ||
-          op.transaction_hash !== tx ||
-          op.asset_balance_changes?.length !== 1
+          op.transaction_hash !== tx
         )
           throw Error("invalid");
+        return op;
+      }
+      for (const row of rows) {
+        const {
+          tx,
+          amount,
+          index,
+          digest,
+          approval,
+          submission,
+          receiver,
+          fee,
+        } = row.dataset;
+        const op = await operation(tx);
+        if (this.dataset.provider === "trustless-work-v1") {
+          const moves = op.asset_balance_changes;
+          if (
+            !moves?.length ||
+            moves.some(
+              (m) => m.asset_type !== "native" || m.type !== "transfer",
+            )
+          )
+            throw Error("invalid");
+          if (!digest) {
+            if (
+              method(op) !== "fund_escrow" ||
+              moves.length !== 1 ||
+              moves[0].to !== contract ||
+              moves[0].amount !== (Number(amount) / 10000).toFixed(7)
+            )
+              throw Error("invalid");
+            raised += Number(amount);
+            continue;
+          }
+          if (
+            method(op) !== "release_milestone_funds" ||
+            readIndex(op, 4) !== Number(index) ||
+            moves.length !== 2 ||
+            moves.some((m) => m.from !== contract)
+          )
+            throw Error("invalid");
+          const net = moves.find((m) => m.to === receiver);
+          const commission = moves.find((m) => m.to === fee);
+          if (
+            net?.amount !== ((Number(amount) * 997) / 1e7).toFixed(7) ||
+            commission?.amount !== ((Number(amount) * 3) / 1e7).toFixed(7)
+          )
+            throw Error("invalid");
+          const [a, e] = await Promise.all([
+            operation(approval),
+            operation(submission),
+          ]);
+          if (
+            [a, e].some(
+              (x) => x.parameters[0].value !== op.parameters[0].value,
+            ) ||
+            method(a) !== "approve_milestone" ||
+            readIndex(a, 2) !== Number(index) ||
+            method(e) !== "change_milestone_status" ||
+            !(BigInt(e.id) < BigInt(a.id) && BigInt(a.id) < BigInt(op.id))
+          )
+            throw Error("invalid");
+          checkUpdate(e.parameters[2].value, digest, Number(index));
+          paid += Number(amount);
+          continue;
+        }
+        if (op.asset_balance_changes?.length !== 1) throw Error("invalid");
         const transfer = op.asset_balance_changes[0];
         const xlm = Number(amount) / 10000;
         if (
@@ -131,18 +228,19 @@ export function report(p) {
       dateStyle: "medium",
       timeStyle: "short",
     });
+  const multi = p.provider === "trustless-work-v1";
   const rows = p.steps
     .map(
       (
         s,
         i,
-      ) => `<section ${s.released ? `data-tx="${esc(s.released)}" data-amount="${s.amount}" data-digest="${esc(s.digest)}" data-index="${i}"` : ""}>
+      ) => `<section ${s.released ? `data-tx="${esc(s.released)}" data-amount="${s.amount}" data-digest="${esc(s.digest)}" data-index="${i}" data-approval="${esc(s.approved || "")}" data-submission="${esc(s.submitted || "")}" data-receiver="${esc(p.receiver || "")}" data-fee="${esc(p.feeAddress || "")}"` : ""}>
    <span>${s.released ? "Pago liberado" : s.digest ? "En revisión" : "Sin pago"}</span>
    <h3>${i + 1}. ${esc(s.title)} · ${money(s.amount)}</h3>
    <p>${esc(s.deliverable)}</p>
    ${
      s.released
-       ? `${tx(s.released, "Ver pago en Stellar")}<p>Huella SHA-256 aprobada</p><code>${esc(s.digest)}</code>
+       ? `${multi ? `<div class="line">${tx(s.submitted, "Evidencia")}${tx(s.approved, "Aprobación")}</div><p>Neto al colectivo · ${(s.amount * 997) / 1e7} XLM. Comisión · ${(s.amount * 3) / 1e7} XLM.</p>` : ""}${tx(s.released, "Ver pago en Stellar")}<p>Huella SHA-256 aprobada</p><code>${esc(s.digest)}</code>
    <label>Comparar un archivo con la huella<input type="file" data-proof="${esc(s.digest)}"></label>
    <small>El archivo se analiza en tu dispositivo. Su contenido permanece aquí.</small><output></output>`
        : ""
@@ -186,8 +284,9 @@ export function report(p) {
   <small>${esc(p.name)} · ${date(Date.now())} · Bogotá</small>
   <h1>${esc(p.title)}</h1><p>${esc(p.story)}</p>
   <article><div class="line">${["Recaudado", "Liberado", "En custodia"].map((v, i) => `<div>${v}<strong>${money([p.raised, p.paid, p.raised - p.paid][i])}</strong></div>`).join("")}</div>
+  ${multi ? `<b>Trustless Work · Multi-Release V1</b><p>El monto liberado incluye la comisión de prueba del 0,3 %. Neto recibido · ${(p.paid * 997) / 1e7} XLM.</p>` : ""}
   <p>Valores ilustrativos en COP. Cada XLM de prueba representa 10.000 COP.</p>
-  <button id="check" data-raised="${p.raised}" data-paid="${p.paid}">Verificar movimientos en Stellar</button>
+  <button id="check" data-provider="${esc(p.provider || "renova")}" data-raised="${p.raised}" data-paid="${p.paid}">Verificar movimientos en Stellar</button>
   <output id="result" role="status"></output>
   <p>Este informe refleja la fecha de descarga. La consulta contrasta los aportes, pagos y huellas de aprobación incluidos con el historial de Stellar.</p>
   <a href="https://stellar.expert/explorer/testnet/contract/${esc(p.id)}" target="_blank" rel="noreferrer">Abrir contrato ↗</a><code id="contract">${esc(p.id)}</code></article>
