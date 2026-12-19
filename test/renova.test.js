@@ -36,9 +36,15 @@ const start = async () => {
   await step(p, "publish", sample);
   return p;
 };
+let fixture = 0;
+test.beforeEach(() => {
+  fixture++;
+});
 const evidence = {
   index: 0,
-  file: Buffer.from("Factura de prueba").toString("base64"),
+  get file() {
+    return Buffer.from("Factura de prueba " + fixture).toString("base64");
+  },
   summary: "Dos tambores de prueba.",
 };
 

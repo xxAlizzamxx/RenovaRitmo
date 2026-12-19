@@ -45,7 +45,7 @@ async function campaign(amount = 900000) {
   await run(p, "donate", 0, { amount });
   return p;
 }
-const submit = (p, index = 0, body = "Comprobante " + index) =>
+const submit = (p, index = 0, body = "Comprobante " + p.key + index) =>
   run(p, "submit", index, {
     summary: "Documento sin datos personales.",
     file: Buffer.from(body).toString("base64"),
@@ -162,4 +162,14 @@ test("Se detectan diferencias en roles, importes, disputas y huellas del contrat
   }
   state.roles.release_signer = "otro";
   assert.ok(!verify(p, state));
+});
+
+test("Una devolución no permite reutilizar el mismo soporte en otra campaña", async () => {
+  const a = await campaign(),
+    b = await campaign();
+  const file = "Soporte de prueba compartido";
+  await submit(a, 0, file);
+  await run(a, "review", 0, { approve: false, note: "Corrige la factura" });
+  await assert.rejects(submit(b, 1, file), /duplicada/);
+  assert.equal(b.steps[1].digest, undefined);
 });
