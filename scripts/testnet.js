@@ -40,6 +40,38 @@ async function balances(...addresses) {
   );
 }
 let p;
+const guided = process.send && process.env.RENOVA_GUIDED === "1";
+if (guided)
+  process.on("disconnect", () => {
+    child.kill();
+    process.exit(1);
+  });
+function snapshot(stage) {
+  return {
+    stage,
+    id: p.id,
+    raised: p.raised,
+    paid: p.paid,
+    deploy: p.log.find((e) => e.type.includes("creado"))?.hash,
+    fund: p.requests?.[0]?.hash,
+    steps: p.steps.map(
+      ({ submitted, approved, released, digest, code, analysis }) => ({
+        submitted,
+        approved,
+        released,
+        digest,
+        code,
+        level: analysis?.level,
+      }),
+    ),
+  };
+}
+async function pause(stage) {
+  if (!guided) return;
+  const next = once(process, "message");
+  process.send(snapshot(stage));
+  await next;
+}
 async function post(action, data = {}, blocked) {
   const res = await fetch(origin + "/api", {
     method: "POST",
@@ -98,6 +130,7 @@ try {
         file: readFileSync("demo/Ensayo-" + slot + ".pdf", "base64"),
       });
     await post("plan", sample);
+    await pause(1);
     await post("lesson", {
       id: 0,
       audience: "Familias",
@@ -116,11 +149,13 @@ try {
     });
     await post("requestSeal");
     await post("seal", { pin, checked: "on" });
+    await pause(2);
     await post("publish");
     assert.equal(p.provider, "trustless-work-v1");
     assert.notEqual(p.approver, p.releaseSigner);
     console.log("Contrato", p.id);
     await check(0, 0);
+    await pause(3);
     const code = "DEMO-101";
     await post("screen", {
       amount: sample.goal,
@@ -132,6 +167,7 @@ try {
     const { id: request, status } = p.requests[0];
     assert.equal(status, "Pendiente");
     await post("donate", { request, code }, /autorizada/);
+    await pause(4);
     await post("decide", {
       request,
       pin,
@@ -142,9 +178,11 @@ try {
     assert.equal(p.requests[0].hash, p.log[0].hash);
     await post("donate", { request, code }, /autorizada/);
     await check(sample.goal, 0);
+    await pause(5);
   }
   let paid = p.paid;
   for (const index of [1, 0, 2]) {
+    const stage = [9, 6, 12][index];
     const h = p.steps[index];
     if (h.released) continue;
     const date = new Date(Date.now() - 18000000).toISOString().slice(0, 10);
@@ -182,10 +220,12 @@ try {
       if (index === 1)
         await post("submit", { ...submission, index: 0 }, /duplicada/);
       await post("release", args, /Aprueba/);
+      await pause(stage);
       await post("approve", args);
     }
     const state = await check(sample.goal, paid);
     assert.ok(state.steps[index].approved && !state.steps[index].released);
+    await pause(stage + 1);
     const accounts = [p.receiver, p.feeAddress];
     const [before, feeBefore] = await balances(...accounts);
     await post("release", args);
@@ -204,11 +244,14 @@ try {
       Number(fee - feeBefore) / 1e7,
     );
     await post("release", args, /disponible/);
+    if (index !== 2) await pause(stage + 2);
   }
   assert.equal(paid, sample.goal);
   const report = await fetch(origin + "/report?key=" + p.key);
   assert.ok(report.ok);
-  writeFileSync(dir + "/informe.html", await report.text());
+  const html = await report.text();
+  writeFileSync(dir + "/informe.html", html);
+  if (guided) process.send({ ...snapshot(14), html });
   console.log("Ensayo completo", dir);
 } finally {
   child.kill();
