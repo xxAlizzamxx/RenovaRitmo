@@ -1,4 +1,5 @@
 import { manage, managementActions } from "./lib/management.js";
+import { learningKit } from "./lib/learning.js";
 import { limit } from "./lib/limits.js";
 import { fileURLToPath } from "node:url";
 import { presentation } from "./lib/jury.js";
@@ -159,6 +160,7 @@ const app = createServer(async (req, res) => {
         return send(200, {
           projects: projects.map(withCodes),
           workspace: true,
+          learningKit,
           sample,
           vision: configured(),
           aiDemo:
