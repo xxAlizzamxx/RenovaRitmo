@@ -174,6 +174,21 @@ El panel **Por atender** reúne solicitudes de sello, donaciones, evidencias y f
 3. En **Pagos**, Tesorería revisa el bruto, la comisión y el neto. El servidor comprueba otra vez la huella y el estado. Una cuenta distinta firma la liberación. El hito pagado queda cerrado.
 4. En **Mi impacto**, el donante selecciona su perfil, consulta el comprobante y abre los pagos. Desde la campaña, **Verificar en Stellar** compara el registro local con la red. **Descargar informe verificable** guarda una copia HTML con enlaces y comparación de archivos.
 
+## Certificados de donación de prueba
+
+1. En **Mi impacto**, selecciona el perfil de prueba que hizo el aporte. El comprobante se genera al confirmar el depósito. Para pedir un certificado, pulsa **Solicitar certificado** e introduce el documento ficticio indicado.
+2. En **Fundación → Certificados**, abre la solicitud pendiente y contrasta titular, importe y referencia con el depósito. La operación requiere la clave de revisión local o la confirmación de rol en el modo por invitación.
+3. Puedes devolver la solicitud con un motivo y el donante podrá volver a enviarla. Al emitir, se asigna un número único y se conservan la fecha, el importe bruto y el identificador de la transacción.
+4. En **Mi impacto → Actualizar → Ver certificado**, selecciona **Imprimir o guardar PDF**. Para cotejar el documento, busca su número en Fundación y compara los datos. El enlace de Stellar comprueba el depósito. El registro del certificado vive en Renova y no se firma ni se publica en Stellar.
+
+Los certificados son simulaciones sin validez tributaria. Las solicitudes no afectan la custodia, los desembolsos ni el total recaudado. El flujo requiere el servidor de la aplicación.
+
+## Presupuesto bruto y neto
+
+El editor de campaña muestra la comisión estimada por hito y el neto previsto si se libera la meta completa. En el ejemplo de $1.000.000 COP ilustrativos, los tres pagos descuentan $1.500, $750 y $750. El colectivo recibe el equivalente a $997.000. El aporte certificado sigue siendo el bruto.
+
+Para recibir al menos $1.000.000 netos, la meta bruta mínima es $1.003.010. La sugerencia redondea hacia arriba al peso entero y no cambia el presupuesto automáticamente. Distribuye la meta bruta entre los hitos antes de solicitar el sello. Las tarifas de red en XLM son independientes.
+
 ## Resultado comprobable en Testnet
 
 El [ensayo REST](demo/ensayo-rest.json) registró **11 operaciones del escrow**. Una creación, un depósito y tres grupos de evidencia, aprobación y pago. La preparación de cuentas y activos generó operaciones adicionales. El ensayo usó soportes sintéticos de texto. La prueba de Gemini con factura es independiente.
