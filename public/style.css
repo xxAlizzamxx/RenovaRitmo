@@ -2013,3 +2013,119 @@ dialog input[type="file"]::file-selector-button {
     padding: 9px;
   }
 }
+.giftSteps {
+  display: flex;
+  gap: 8px;
+}
+.giftSteps span {
+  flex: 1;
+  text-align: center;
+  border-top: 4px solid var(--line);
+  font-size: 13px;
+  padding-top: 6px;
+  color: var(--muted);
+}
+.giftSteps .reached {
+  color: var(--green);
+  border-color: #58bc8b;
+}
+.giftSteps [aria-current] {
+  font-weight: 800;
+  border-color: var(--green);
+}
+.ticket {
+  border-radius: 20px;
+  border: 1px solid #d2e1d6;
+  overflow: hidden;
+  overflow-wrap: anywhere;
+}
+.ticketHead {
+  padding: 10px 18px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+.ticketHead .logo {
+  width: 146px;
+  height: 50px;
+}
+.ticketMain {
+  border-top: 1px dashed #8ab99d;
+  border-bottom: 1px dashed #8ab99d;
+  text-align: center;
+  padding: 18px 6px;
+  background: var(--mint);
+}
+.ticketMain strong,
+.ticket code {
+  display: block;
+  margin: 5px auto;
+}
+.ticket > .stack {
+  padding: 18px;
+}
+.ticket p {
+  font-size: 15px;
+}
+.ticket code {
+  font-size: 12px;
+  user-select: all;
+}
+@media (max-width: 480px) {
+  .giftSteps span {
+    font-size: 11px;
+  }
+  .ticketHead .logo {
+    width: 119px;
+    height: 36px;
+  }
+  .ticketHead .pill {
+    padding: 5px;
+    font-size: 11px;
+  }
+  .ticketMain strong {
+    font-size: 26px;
+  }
+  .giftSteps {
+    gap: 4px;
+  }
+}
+@media print {
+  dialog:has(.ticket) {
+    width: 100%;
+    max-width: 170mm;
+    overflow: visible;
+    padding: 0;
+  }
+  dialog:has(.ticket) .win,
+  .ticket .line,
+  dialog:has(.ticket) .error {
+    display: none !important;
+  }
+  .ticket {
+    break-inside: avoid;
+    print-color-adjust: exact;
+  }
+}
+.printLink {
+  display: none;
+}
+@media print {
+  .ticket .printLink {
+    display: inline;
+  }
+}
+@media (max-width: 420px) {
+  [data-page="campaign"] .intro {
+    gap: 4px;
+  }
+  [data-page="campaign"] .intro button {
+    gap: 4px;
+    font-size: 12px;
+  }
+  .ticketHead .logo {
+    width: 110px;
+  }
+}

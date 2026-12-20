@@ -195,7 +195,7 @@ function campaign() {
     p.raised === p.goal
       ? 100
       : Math.min(99.99, +((100 * p.raised) / p.goal).toFixed(2));
-  return `<div class="line wraprow intro">${page === "campaign" ? btn("impact", icon("heart-handshake") + "Mi impacto", "text") : btn("journey", icon("route") + "Cómo funciona", "text")}${page === "manage" ? btn("route", icon("arrow-left") + "Mi proyecto", "outline") : btn("explore", icon("arrow-left") + "Ver proyectos", "outline")}</div><section class="hero">
+  return `<div class="line wraprow intro">${page === "campaign" ? btn("impactSheet", icon("sprout") + "Ficha de impacto", "text") : btn("journey", icon("route") + "Cómo funciona", "text")}${page === "manage" ? btn("route", icon("arrow-left") + "Mi proyecto", "outline") : btn("explore", icon("arrow-left") + "Ver proyectos", "outline")}</div><section class="hero">
  <div class="art">${cover(p)}
  ${badge("<i></i>" + (p.raised === p.goal ? "Meta alcanzada" : "En recaudación"))}</div>
  <div class="heroText"><div class="meta">
@@ -584,7 +584,12 @@ async function perform(action, b) {
       form(
         "Confirmar aporte",
         "sendGift:" + k,
-        card(row) +
+        progressGift(3) +
+          "<b>" +
+          esc(p.title) +
+          "</b>" +
+          card(row) +
+          "<small>El aporte irá a la cuenta protegida de la campaña. Esta acción solo utiliza fondos de prueba.</small>" +
           field(
             "Repite el documento ficticio " +
               (row.source === "donor" ? "DEMO-101" : "DEMO-202"),
@@ -592,7 +597,7 @@ async function perform(action, b) {
             "",
             8,
           ),
-        "Enviar " + xlm(row.amount * 1000) + " de prueba",
+        "Confirmar " + cop(row.amount) + " de prueba",
       );
       break;
     }
@@ -646,6 +651,14 @@ async function perform(action, b) {
     case "route":
     case "foundation":
       goto(a);
+      break;
+    case "impactSheet":
+      modal(
+        "Ficha de impacto",
+        `<div class="eyebrow">${esc(category(p))}</div><h3>${esc(p.title)}</h3><small>${esc(p.name)} · ${esc(p.org?.town || "Barranquilla")}</small><b>Objetivo del colectivo</b><p>${esc(p.story)}</p>${milestones(p)}
+ <h3>Entregas previstas</h3>${p.steps.map((h, j) => `<section class="hint stack"><div class="line wraprow"><strong>${esc(h.title)}</strong>${badge(h.released ? "Pagado" : h.approved ? "Aprobado" : h.digest ? "En revisión" : "Pendiente")}</div><p>${esc(h.deliverable)}</p><div class="line wraprow"><b>${cop(h.amount)}</b>${h.digest ? btn("proof:" + j, "Ver soporte", "text") : ""}${h.released ? explorer(h.released, "Ver pago") : ""}</div></section>`).join("")}
+ <small>Los pagos muestran la ejecución financiera. Los resultados ambientales deben comprobarse con los soportes.</small>${btn("history", "Ver movimientos")}`,
+      );
       break;
     case "details":
       $("#details").scrollIntoView({ block: "start" });
@@ -837,25 +850,42 @@ async function perform(action, b) {
     case "donate": {
       const left = p.goal - p.raised;
       form(
-        "Hacer un aporte",
+        "Elige tu aporte",
+        "choose",
+        `${progressGift(1)}
+ <b>${esc(p.title)}</b><p>Faltan ${cop(left)} COP para alcanzar la meta.</p>
+ <div class="row">${[25000, 50000, 100000]
+   .filter((x) => x < left)
+   .concat(left)
+   .slice(-3)
+   .map((x) =>
+     btn("amount:" + x, x === left ? "Completar" : cop(x), "choice flex"),
+   )
+   .join("")}</div>
+ ${num("Tu aporte en pesos de prueba", "amount", i || Math.min(50000, left), left)}
+ <div class="hint"><b id="xlm"></b> · Stellar Testnet<br>1 XLM de prueba equivale a $10.000 COP en esta demo. No se mueve dinero real.</div>
+ <small>${multi() ? "Tu aporte permanece en custodia. Se descuenta una comisión del 0,3 % en cada pago al colectivo." : "Tu aporte se protege hasta la aprobación de la evidencia."}</small>`,
+        "Continuar a verificación",
+      );
+      const n = $("[name=amount]");
+      n.oninput = () => ($("#xlm").textContent = xlm(Number(n.value) * 1000));
+      n.oninput();
+      break;
+    }
+    case "identify": {
+      form(
+        "Verifica tu perfil",
         "donate",
-        `<p>${multi() ? "Trustless Work protege tu aporte hasta la liberación por hito. Se descuenta un 0,3 % en cada pago." : "Tu aporte se guarda en el contrato hasta la aprobación de cada hito."}</p>
-  <div class="row">${[25000, 50000, 100000]
-    .filter((x) => x < left)
-    .concat(left)
-    .slice(-3)
-    .map((x) =>
-      btn("amount:" + x, x === left ? "Completar" : cop(x), "choice flex"),
-    )
-    .join("")}</div>
-  ${num("Monto en COP", "amount", Math.min(50000, left), left)}
-  <div class="hint stack"><h3>Identidad de prueba</h3><small>Registro ficticio. No ingreses datos reales.</small>
-<label>Perfil<select name="profile"><option>Luna · Persona</option><option>Sol · Empresa</option></select></label>
-<div id="identity"></div>
-<label class="choice"><input name="declared" type="checkbox" required>Confirmo el origen de los fondos de prueba.</label></div>
-  <div class="hint"><b id="xlm"></b> · Stellar Testnet<br>1 XLM de prueba = 10.000 COP. Sin dinero real.</div>`,
+        `${progressGift(2)}
+ <div class="line wraprow"><b>${cop(i)} COP</b>${btn("donate:" + i, "Editar monto", "text")}</div>
+ <input type="hidden" name="amount" value="${i}">
+ <small>Usa solo los datos ficticios indicados. La fundación revisará los aportes que generen alertas.</small>
+ <label>Perfil de prueba<select name="profile"><option>Luna · Persona</option><option>Sol · Empresa</option></select></label>
+ <div id="identity"></div>
+ <label class="choice"><input name="declared" type="checkbox" required>Confirmo el origen de estos fondos de prueba.</label>`,
         "Verificar antes de donar",
       );
+
       const profile = $("[name=profile]");
       profile.value = persona;
       profile.onchange = () => {
@@ -879,10 +909,6 @@ async function perform(action, b) {
           "</select></label>";
       };
       profile.onchange();
-      const n = $("[name=amount]");
-      n.oninput = () =>
-        ($("#xlm").textContent = Number(n.value) / 10000 + " XLM");
-      n.oninput();
       break;
     }
     case "amount":
@@ -892,12 +918,22 @@ async function perform(action, b) {
     case "receipt": {
       const e = p.log[i];
       modal(
-        "Certificado de donación",
-        `<h3>Reciclando Sonrisas · Demo</h3><p>Se registró un aporte de prueba para ${esc(p.title)}.</p>
-  <strong class="big">${cop(e.amount)} COP</strong><p>${e.amount / 10000} XLM de prueba · ${time(e.date)}</p><small>Transacción en Stellar Testnet</small><code title="${e.hash}">${e.hash.slice(0, 10)}…${e.hash.slice(-10)}</code>${btn("copy:" + i, "Copiar identificador completo", "text")}${explorer(e.hash, "Ver en Stellar")}<small>Comprobante de demostración sin validez tributaria.</small>${btn("print", icon("printer") + "Imprimir o guardar PDF")}${btn("history", "Ver movimientos", "text")}`,
+        "Comprobante de aporte",
+        `<article class="ticket">
+ <div class="ticketHead"><div class="logo"><img src="/sonrisas.webp" alt="Reciclando Sonrisas"></div>${badge(icon("check") + "Confirmado")}</div>
+ <div class="ticketMain"><small>Renova Ritmo · Aporte de prueba</small>
+ <strong class="big">${cop(e.amount)} COP</strong>
+ <p>${xlm(e.amount * 1000)} · Stellar Testnet</p></div>
+ <div class="stack"><div><small>Proyecto</small><h3>${esc(p.title)}</h3><p>${esc(p.name)}</p></div>
+ <div><small>Fecha del depósito · Bogotá</small><p>${time(e.date)}</p></div>
+ <div><small>Identificador de la transacción</small><code>${esc(e.hash)}</code></div>
+ <div class="line wraprow">${btn("copy:" + i, icon("copy") + "Copiar", "text mini")}${explorer(e.hash, "Verificar depósito")}</div>
+ <a class="printLink" href="https://stellar.expert/explorer/testnet/tx/${e.hash}" target="_blank" rel="noopener">Comprobar el depósito en Stellar</a><small>Este comprobante acredita un depósito en la red de pruebas. Sin valor monetario ni tributario.</small></div>
+ </article>${btn("print", icon("printer") + "Imprimir o guardar PDF")}${btn("impact", "Mi impacto", "text")}${btn("history", "Movimientos del proyecto", "text")}`,
       );
       break;
     }
+
     case "copy":
       await navigator.clipboard.writeText(p.log[i].hash);
       b.textContent = "Identificador copiado";
@@ -1187,6 +1223,10 @@ dialog.addEventListener("submit", (e) => {
       return;
     }
 
+    if (action === "choose") {
+      await perform("identify:" + Number(d.amount));
+      return;
+    }
     if (action === "donate") {
       await post({ ...d, action: "screen", amount: Number(d.amount) });
       persona = d.profile;
@@ -1199,7 +1239,7 @@ dialog.addEventListener("submit", (e) => {
           "En revisión",
           card(row) +
             "<p>La fundación debe revisar el aporte. Aún no se han enviado fondos.</p>" +
-            btn("close", "Volver a mi campaña"),
+            btn("impact", "Seguir en Mi impacto"),
         );
     }
     if (action === "decide") {
@@ -1348,6 +1388,26 @@ function celebrate(title, detail, party = false) {
   setTimeout(() => layer.remove(), 3200);
 }
 
+function progressGift(step) {
+  return (
+    "<div class=giftSteps>" +
+    ["Monto", "Verificación", "Confirmar"]
+      .map(
+        (t, i) =>
+          '<span class="' +
+          (step > i ? "reached" : "") +
+          '" ' +
+          (step === i + 1 ? 'aria-current="step"' : "") +
+          ">" +
+          (i + 1) +
+          " · " +
+          t +
+          "</span>",
+      )
+      .join("") +
+    "</div>"
+  );
+}
 function card(r) {
   const expired =
     Date.now() - r.date >= 86400000 &&
@@ -1366,7 +1426,7 @@ function requests(admin) {
   if (!rows.length && !admin) return "";
   return `<section class="box stack screening"><h2>${admin ? "Revisión de aportes" : "Solicitudes de aporte"}</h2>
 <small>Perfiles ficticios · ${admin ? "Alertas de prueba, no conclusiones de fraude." : "Las autorizaciones duran 24 horas desde la solicitud."}</small>
-${rows.map((r) => card(r) + (Date.now() - r.date >= 86400000 ? "" : admin && r.status === "Pendiente" ? btn("reviewGift:" + r.id, "Revisar " + cop(r.amount)) : !admin && r.status === "Autorizado" ? btn("sendGift:" + r.id, "Confirmar " + cop(r.amount)) : "")).join("") || "<p>Sin solicitudes para esta campaña.</p>"}
+${rows.map((r) => card(r) + (Date.now() - r.date >= 86400000 ? "" : admin && r.status === "Pendiente" ? btn("reviewGift:" + r.id, "Revisar " + cop(r.amount)) : !admin && r.status === "Autorizado" && r.amount <= p.goal - p.raised ? btn("sendGift:" + r.id, "Confirmar " + cop(r.amount)) : "")).join("") || "<p>Sin solicitudes para esta campaña.</p>"}
 ${admin ? btn("campaign", "Volver a campaña", "outline") : ""}</section>`;
 }
 const overview = [
@@ -1422,7 +1482,7 @@ const donor = [
   [
     "receipt",
     "Sigue el dinero",
-    "Busca tu comprobante en Movimientos. En Hitos y evidencias puedes consultar las entregas y verificar cada pago en Stellar.",
+    "En Mi impacto, selecciona tu perfil para consultar aportes, solicitudes y comprobantes. En Hitos y evidencias puedes consultar las entregas y verificar cada pago en Stellar.",
   ],
 ];
 const guides = {
@@ -1589,7 +1649,7 @@ function results() {
  }`;
 }
 function explore() {
-  return `<section class="bank"><div class="line wraprow"><div class="eyebrow">${icon("heart")} Banco de proyectos</div>${btn("impact", icon("heart-handshake") + "Mi impacto", "outline")}</div>
+  return `<section class="bank"><div class="line wraprow"><div class="eyebrow">${icon("heart")} Banco de proyectos</div>${badge(icon("shield-check") + "Demo")}</div>
  <h1>Proyectos del Atlántico</h1><p>Encuentra una causa y sigue cada entrega. Campañas de demostración con aportes de prueba.</p>
  <div class="filterBar"><label>${icon("search")}<input type="search" aria-label="Buscar proyecto, colectivo o municipio" placeholder="Busca una causa o municipio" value="${esc(filters.query)}" id="query"></label>
  <select id="status" aria-label="Estado del recaudo">${[
@@ -1621,7 +1681,7 @@ function impact() {
   return `<section class="center bank"><div class="line wraprow">${btn("explore", icon("arrow-left") + "Proyectos", "text")}${btn("impact", icon("refresh-cw") + "Actualizar", "text")}</div><h1>Mi impacto</h1><p>Elige un perfil ficticio para consultar sus aportes y solicitudes.</p>
  <div class="picks">${donors.map((d, i) => btn("persona:" + i, d, "chip", 'aria-pressed="' + (d === persona) + '"')).join("")}</div>
  <div class="welcomeOrg stack"><b>Aportes confirmados · Demo</b><strong class="big">${cop(sent.reduce((sum, x) => sum + x.row.amount, 0))} COP</strong><span>${sent.length} ${sent.length === 1 ? "aporte" : "aportes"} en ${supported.length} ${supported.length === 1 ? "proyecto" : "proyectos"}</span></div>
- ${list.length ? `<div class="stack"><h2>Mis movimientos</h2>${list.map(({ project: x, row: r, index }) => `<div class="box stack"><h3>${esc(x.title)}</h3>${index >= 0 ? `<div class="line wraprow"><b>${cop(r.amount)}</b>${badge("Confirmado")}</div><small>${time(x.log[index].date)} · Bogotá</small>${btn("voucher:" + x.key + "|" + r.hash, icon("receipt") + "Ver comprobante", "outline")}` : `${card(r)}${r.status === "Enviado" ? "<p>Pendiente de comprobar el depósito.</p>" : ""}${btn("pick:" + x.key, "Consultar solicitud", "text")}`}</div>`).join("")}</div>` : '<p class="hint">Aún no hay aportes asociados a este perfil.</p>'}
+ ${list.length ? `<div class="stack"><h2>Mis movimientos</h2>${list.map(({ project: x, row: r, index }) => `<div class="box stack"><h3>${esc(x.title)}</h3>${index >= 0 ? `<div class="line wraprow"><b>${cop(r.amount)}</b>${badge("Confirmado")}</div><small>${time(x.log[index].date)} · Bogotá</small>${btn("voucher:" + x.key + "|" + r.hash, icon("receipt") + "Ver comprobante", "outline")}` : `${card(r)}${r.status === "Enviado" ? "<p>Pendiente de comprobar el depósito.</p>" : ""}${btn("pick:" + x.key, "Ir a la campaña", "text")}`}</div>`).join("")}</div>` : '<p class="hint">Aún no hay aportes asociados a este perfil.</p>'}
  ${
    supported.length
      ? `<div class="stack"><h2>Avances de las campañas</h2><p>Las entregas se financian entre todos. Los avances corresponden a la campaña completa.</p>
