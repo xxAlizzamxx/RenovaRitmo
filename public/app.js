@@ -1,3 +1,11 @@
+import {
+  categories,
+  category,
+  percent,
+  donors,
+  searchCatalog,
+  contributions,
+} from "./donor.js";
 const $ = (s) => document.querySelector(s);
 const main = $("main"),
   dialog = $("dialog");
@@ -61,6 +69,7 @@ function restore() {
     "campaign",
     "manage",
     "explore",
+    "impact",
   ].includes(view);
   goto(
     valid ? view : selected ? (selected.id ? "campaign" : "route") : "home",
@@ -73,8 +82,8 @@ function goto(view, restoreOnly = false) {
   const hash =
     page === "home"
       ? ""
-      : page === "explore"
-        ? "#explore"
+      : ["explore", "impact"].includes(page)
+        ? "#" + page
         : "#" + page + "/" + (p?.key || "");
   if (!restoreOnly && hash !== location.hash)
     history.pushState(null, "", location.pathname + hash);
@@ -165,17 +174,17 @@ function historyView() {
       ) => `<div class="box stack"><div class="line"><strong>${e.type}${e.index != null ? " · Hito " + (e.index + 1) : ""}</strong>${e.amount ? "<b>" + cop(e.amount) + "</b>" : ""}</div>
  <small>${time(e.date)} · Bogotá</small>
  ${e.note ? "<p>" + esc(e.note) + "</p>" : ""}
- <div class="line wraprow">${e.hash ? explorer(e.hash, "Ver transacción") : ""}${e.donation ? btn("receipt:" + i, icon("receipt") + "Certificado", "text mini") : ""}</div></div>`,
+ <div class="line wraprow">${e.hash ? explorer(e.hash, "Ver transacción") : ""}${e.donation ? btn("receipt:" + i, icon("receipt") + "Comprobante", "text mini") : ""}</div></div>`,
     )
     .join("");
 }
 function balance() {
   return `<aside class="balance"><div class="row"><span class="round">${icon("shield-check")}</span><h3>Fondos protegidos</h3></div>
  <p>${multi() ? "Cada hito se paga por separado. La fundación aprueba el soporte y tesorería firma el pago." : "El contrato en Stellar guarda cada aporte hasta que la fundación aprueba la evidencia."}</p>
- <div class="line">Recaudado<strong>${cop(p.raised)}</strong></div>
- <div class="line">${multi() ? "Liberado bruto" : "Liberado"}<strong>${cop(p.paid)}</strong></div><hr>
- <div class="line"><b>En custodia</b><strong>${cop(p.raised - p.paid)} COP</strong></div>
- ${multi() ? twSummary() : ""}
+ <div class="pool" role="img" aria-label="${percent(p.paid, p.goal)}% de la meta liberado, ${percent(p.raised - p.paid, p.goal)}% en custodia"><i style="width:${(100 * p.paid) / p.goal}%"></i><i style="width:${(100 * (p.raised - p.paid)) / p.goal}%"></i></div><div class="line"><span class="dot missing">Falta recaudar</span><strong>${cop(p.goal - p.raised)}</strong></div><div class="line">Recaudado<strong>${cop(p.raised)}</strong></div>
+ <div class="line"><span class="dot paid">${multi() ? "Liberado bruto" : "Liberado"}</span><strong>${cop(p.paid)}</strong></div><hr>
+ <div class="line"><b class="dot held">En custodia</b><strong>${cop(p.raised - p.paid)} COP</strong></div>
+ ${multi() ? `<details class="technical"><summary>Comisión y monto recibido ${icon("chevron-down")}</summary>${twSummary()}</details>` : ""}
  ${btn("verify", icon("scan-line") + "Verificar en Stellar", "outline")}
  <a class="mini" style="justify-content:center" href="/report?key=${p.key}" download>${icon("download")}Descargar informe verificable</a>
  </aside>`;
@@ -186,8 +195,8 @@ function campaign() {
     p.raised === p.goal
       ? 100
       : Math.min(99.99, +((100 * p.raised) / p.goal).toFixed(2));
-  return `<div class="line wraprow intro">${btn("journey", icon("route") + "Cómo funciona", "text")}${page === "manage" ? btn("route", icon("arrow-left") + "Mi proyecto", "outline") : btn("explore", icon("arrow-left") + "Ver proyectos", "outline")}</div><section class="hero">
- <div class="art"><img src="/tambores.png" alt="Tambores, maraca y un parlante entre hojas y botellas reciclables">
+  return `<div class="line wraprow intro">${page === "campaign" ? btn("impact", icon("heart-handshake") + "Mi impacto", "text") : btn("journey", icon("route") + "Cómo funciona", "text")}${page === "manage" ? btn("route", icon("arrow-left") + "Mi proyecto", "outline") : btn("explore", icon("arrow-left") + "Ver proyectos", "outline")}</div><section class="hero">
+ <div class="art">${cover(p)}
  ${badge("<i></i>" + (p.raised === p.goal ? "Meta alcanzada" : "En recaudación"))}</div>
  <div class="heroText"><div class="meta">
  ${btn("sealInfo", icon("badge-check") + "Sello Renova", "pill")}
@@ -199,7 +208,7 @@ function campaign() {
  <div class="row">${page === "manage" ? btn("details", icon("upload") + "Ver hitos y evidencias", "btn donate") : p.raised < p.goal ? btn("donate", icon("heart") + "Hacer un aporte", "btn donate") : btn("party", icon("party-popper") + "Celebrar meta", "btn donate")}
  ${btn("share", icon("share-2"), "sq share", 'aria-label="Compartir campaña" title="Compartir campaña"')}</div>
  </div></section>
- ${page === "campaign" ? requests(false) : ""}<section class="grid" id="details"><div>
+ ${page === "campaign" ? milestones(p) + requests(false) : ""}<section class="grid" id="details"><div>
  <div class="tabs">${["Hitos y evidencias", "Movimientos", "Organización"].map((x, i) => btn("tab:" + i, x, i === tab ? "active" : "")).join("")}</div>
  <div class="stack pane">${[() => p.steps.map(step).join(""), historyView, profile][tab]()}</div>
  </div>${balance()}</section>`;
@@ -477,7 +486,9 @@ function proofInfo(s) {
 }
 function render() {
   document.body.dataset.page = page;
-  $(".tools .sq").hidden = ["home", "explore", "campaign"].includes(page);
+  $(".tools .sq").hidden = ["home", "explore", "campaign", "impact"].includes(
+    page,
+  );
   $(".profiles").innerHTML =
     icon("users-round") +
     (page === "home" ? "Elegir perfil" : "Cambiar perfil");
@@ -489,6 +500,9 @@ function render() {
       : page === "foundation"
         ? ["projects", "Mis proyectos"]
         : ["explore", "Proyectos"],
+    ...(["campaign", "impact", "explore"].includes(page)
+      ? [["impact", "Mi impacto"]]
+      : []),
     ["tour:0", "Cómo funciona"],
   ]
     .map(([a, t]) =>
@@ -507,6 +521,7 @@ function render() {
   main.innerHTML = {
     home,
     explore,
+    impact,
     campaign,
     manage: campaign,
     route,
@@ -595,6 +610,35 @@ async function perform(action, b) {
       });
       $("#profiles button").focus({ preventScroll: true });
       break;
+    case "filter":
+      filters.line = categories[i - 1] || "";
+      document
+        .querySelectorAll(".picks .chip")
+        .forEach((el, j) => el.setAttribute("aria-pressed", String(j === i)));
+      $("#matches").innerHTML = results();
+      break;
+    case "resetFilters":
+      Object.assign(filters, { line: "", status: "", query: "" });
+      render();
+      $("#query").focus();
+      break;
+    case "impact":
+      projects = (await api("/api")).projects;
+      p = projects.find((x) => x.key === p?.key) || projects[0];
+      goto("impact");
+      break;
+    case "persona":
+      persona = donors[i];
+      localStorage.setItem("renova-donor", persona);
+      render();
+      break;
+    case "voucher": {
+      const [key, hash] = k.split("|");
+      p = projects.find((x) => x.key === key);
+      const index = p.log.findIndex((e) => e.hash === hash && e.donation);
+      if (index >= 0) await perform("receipt:" + index);
+      break;
+    }
     case "home":
     case "explore":
     case "manage":
@@ -667,7 +711,7 @@ async function perform(action, b) {
       goto(
         page === "foundation"
           ? "foundation"
-          : page === "explore" && p.id
+          : ["explore", "impact"].includes(page) && p.id
             ? "campaign"
             : "route",
       );
@@ -813,6 +857,7 @@ async function perform(action, b) {
         "Verificar antes de donar",
       );
       const profile = $("[name=profile]");
+      profile.value = persona;
       profile.onchange = () => {
         const org = profile.selectedIndex === 1;
         $("#identity").innerHTML =
@@ -1144,6 +1189,9 @@ dialog.addEventListener("submit", (e) => {
 
     if (action === "donate") {
       await post({ ...d, action: "screen", amount: Number(d.amount) });
+      persona = d.profile;
+      localStorage.setItem("renova-donor", persona);
+      render();
       const row = p.requests[0];
       if (row.status === "Autorizado") await perform("sendGift:" + row.id);
       else
@@ -1313,7 +1361,7 @@ ${r.hash ? explorer(r.hash, "Ver depósito") : ""}</div>`;
 function requests(admin) {
   if (!p.id) return "";
   const rows = (p.requests || []).filter(
-    (r) => admin || r.status !== "Enviado",
+    (r) => admin || (r.profile === persona && r.status !== "Enviado"),
   );
   if (!rows.length && !admin) return "";
   return `<section class="box stack screening"><h2>${admin ? "Revisión de aportes" : "Solicitudes de aporte"}</h2>
@@ -1382,6 +1430,7 @@ const guides = {
   manage: organizer,
   campaign: donor,
   explore: donor,
+  impact: donor,
   foundation: [
     [
       "landmark",
@@ -1481,12 +1530,106 @@ function home() {
  <div class="doors">${paths.map(([a, n, t, d, l]) => btn(a, `<span class="token">${icon(n)}</span><strong>${t}</strong><span>${d}</span><b>${l}${icon("arrow-right")}</b>`, "door")).join("")}</div>
  </section>`;
 }
-function explore() {
-  const live = projects.filter((x) => x.id);
-  return `<section class="center"><div class="eyebrow">${icon("heart")} Quiero donar</div>${heading("Proyectos del Atlántico", "Elige una campaña para conocer sus metas, sus entregas y el uso de los aportes de prueba.")}
-<div class="stack">${live.map((x) => btn("pick:" + x.key, `<span>${esc(x.name)}</span><strong>${esc(x.title)}</strong><span class="track"><span style="width:${(100 * x.raised) / x.goal}%"></span></span><span class="line">${cop(x.raised)} de ${cop(x.goal)} COP ${icon("arrow-right")}</span>`, "projectChoice box")).join("") || "<p>Aún no hay campañas publicadas.</p>"}</div></section>`;
+const filters = { line: "", status: "", query: "" };
+let persona = donors.includes(localStorage.getItem("renova-donor"))
+  ? localStorage.getItem("renova-donor")
+  : donors[0];
+function cover(x) {
+  if (!x.org && /Tambores|Música circular/i.test(x.title))
+    return '<img src="/tambores.png" alt="">';
+  const kind = categories.indexOf(category(x));
+  const sky = ["#f8b642", "#9bded1", "#f9bb99", "#ffdf89"][kind];
+  const tree = (cx, cy, size) =>
+    `<g transform="translate(${cx} ${cy}) scale(${size})"><path d="M-31 8Q-4 -18 -3 -38L0 -74L7 -74L7 -34Q12 -11 28 6M-14 9L3 -36L5 10" fill="none" stroke="#654334" stroke-width="5"/><circle cx="-26" cy="-70" r="33" fill="#158254"/><circle cx="19" cy="-76" r="37" fill="#086241"/><circle cx="-9" cy="-100" r="32" fill="#48a963"/><circle cx="11" cy="-91" r="18" fill="#8bca62"/><path d="M-1 -37L-24 -66M4 -48L29 -70" stroke="#654334" stroke-width="5"/></g>`;
+  const plants = Array.from(
+    { length: 11 },
+    (_, i) =>
+      `<g transform="translate(${i * 55} ${258 + 18 * Math.sin(i)}) rotate(${((i * 13) % 55) - 25})"><path d="M0 0Q-55 -7 -40 -47Q-7 -39 0 0Q0 -44 33 -54Q52 -24 0 0" fill="${["#086347", "#55ac57", "#b0cf4e"][i % 3]}"/><path d="M-32 -36L0 1L26 -41" fill="none" stroke="#216845" stroke-width="3"/></g>`,
+  ).join("");
+  const birds = Array.from(
+    { length: 4 },
+    (_, i) =>
+      `<path d="M-19 -6Q-7 -9 0 3Q9 -10 21 -8" fill="none" stroke="#194d3c" stroke-width="4" transform="translate(${245 + i * 53} ${65 + 24 * Math.sin(i * 3.7)}) scale(${1 - i * 0.12})"/>`,
+  ).join("");
+  return `<svg class="landscape" viewBox="0 0 520 284" aria-hidden="true" preserveAspectRatio="xMidYMid slice"><rect width="520" height="290" fill="${sky}"/><circle cx="335" cy="115" r="67" fill="#fff2b2"/><path d="M0 150Q80 90 191 139T384 111T520 93V280H0" fill="#65ac82"/><path d="M0 121Q130 80 221 159Q302 214 520 102V290H0" fill="#227963"/><path d="M0 174Q159 151 320 172T520 141V290H0" fill="${kind === 3 ? "#95bd4a" : "#57bfb5"}"/>
+ ${kind === 3 ? '<path d="M0 270L172 169H210L105 275M240 280L270 172H313L376 280M460 278L365 170H390L540 263" fill="#bb643f"/><path d="M110 172V116H193V172Z" fill="#fff5cf"/><path d="M94 123L151 76L211 123" fill="#da6138"/><rect x="139" y="136" width="22" height="36" fill="#164a3c"/>' : '<path d="M239 192H360M182 209H239M319 224H417M68 185H119" stroke="#e9fdd2" stroke-width="4"/>'}
+ ${kind === 1 ? tree(130, 205, 1.41) + tree(217, 190, 0.78) + tree(437, 188, 0.93) : kind === 2 ? tree(90, 180, 0.9) + '<path d="M182 185Q281 204 374 185L341 209H216Z" fill="#fc8b36"/><path d="M242 148L321 218" stroke="#69462c" stroke-width="7"/><circle cx="245" cy="142" r="13" fill="#66351e"/><path d="M229 187L235 157Q252 144 265 167L275 190Z" fill="#ffcf43"/><path d="M222 141Q245 104 267 141Z" fill="#fff3cc"/>' : kind === 0 ? tree(122, 196, 1.16) + '<path d="M216 182H330L299 207H240Z" fill="#ff793e"/><path d="M284 70V180H203Z" fill="#fff8d6"/><path d="M290 90V178H335Z" fill="#ff693d"/>' : tree(420, 165, 0.83)}
+ ${birds}<path d="M0 205Q130 265 235 246T520 216V296H0" fill="#175c42"/>${plants}</svg>`;
 }
-
+function fundingBar(x) {
+  return `<div class="progressBar" role="progressbar" aria-label="Recaudación" aria-valuenow="${percent(x.raised, x.goal)}"><i style="width:${(100 * x.raised) / x.goal}%"></i></div><div class="line wraprow"><small>${cop(x.raised)} de ${cop(x.goal)}</small><b>${percent(x.raised, x.goal)}%</b></div>`;
+}
+function results() {
+  const list = searchCatalog(projects, filters).sort(
+    (a, b) =>
+      Number(a.raised === a.goal) - Number(b.raised === b.goal) ||
+      Number(!!b.demoId) - Number(!!a.demoId) ||
+      Number(!!b.requests) - Number(!!a.requests),
+  );
+  const featured =
+    list.find((x) => x.raised > 0 && x.raised < x.goal && x.requests) ||
+    list[0];
+  const all = !(filters.query || filters.line || filters.status);
+  if (!list.length)
+    return `<div class="box stack"><h2>Sin resultados</h2><p>Prueba otra categoría o cambia tu búsqueda.</p>${btn("resetFilters", "Ver todas las campañas", "outline")}</div>`;
+  const cards = list.filter((x) => !all || x !== featured);
+  return `${all ? `<article class="spot"><div class="cover">${cover(featured)}${badge(icon("sparkles") + "Destacado")}</div><div class="stack"><small>${esc(featured.name)} · ${esc(category(featured))} · ${esc(featured.org?.town || "Barranquilla")}</small><h2>${esc(featured.title)}</h2><p>${esc(featured.story)}</p>${fundingBar(featured)}<div>${btn("pick:" + featured.key, "Conocer el proyecto" + icon("arrow-right"))}</div></div></article>` : ""}
+ ${
+   cards.length
+     ? `<div class="line wraprow catalogHeading"><h2>${all ? "Más iniciativas" : "Resultados"}</h2><small>${cards.length} ${cards.length === 1 ? "proyecto" : "proyectos"}</small></div>
+ <div class="causes">${cards
+   .map(
+     (
+       x,
+     ) => `<article class="cause"><div class="cover">${cover(x)}${badge(esc(category(x)))}</div><div class="stack"><small>${esc(x.org?.town || "Barranquilla")} · ${esc(x.name)}</small><h3>${esc(x.title)}</h3><p>${esc(x.story)}</p>${fundingBar(x)}
+ ${btn("pick:" + x.key, (x.raised === x.goal ? "Ver avances" : "Ver proyecto") + icon("arrow-right"), "text")}</div></article>`,
+   )
+   .join("")}</div>`
+     : ""
+ }`;
+}
+function explore() {
+  return `<section class="bank"><div class="line wraprow"><div class="eyebrow">${icon("heart")} Banco de proyectos</div>${btn("impact", icon("heart-handshake") + "Mi impacto", "outline")}</div>
+ <h1>Proyectos del Atlántico</h1><p>Encuentra una causa y sigue cada entrega. Campañas de demostración con aportes de prueba.</p>
+ <div class="filterBar"><label>${icon("search")}<input type="search" aria-label="Buscar proyecto, colectivo o municipio" placeholder="Busca una causa o municipio" value="${esc(filters.query)}" id="query"></label>
+ <select id="status" aria-label="Estado del recaudo">${[
+   ["", "Todos los estados"],
+   ["open", "En recaudación"],
+   ["complete", "Meta alcanzada"],
+ ]
+   .map(
+     ([v, t]) =>
+       `<option value="${v}" ${v === filters.status ? "selected" : ""}>${t}</option>`,
+   )
+   .join("")}</select></div>
+ <div class="picks" aria-label="Filtrar por categoría">${["", ...categories].map((t, i) => btn("filter:" + i, t || "Todas", "chip", 'aria-pressed="' + (t === filters.line) + '"')).join("")}</div>
+ <div id="matches" aria-live="polite">${results()}</div></section>`;
+}
+document.addEventListener("input", (e) => {
+  if (page !== "explore" || !["status", "query"].includes(e.target.id)) return;
+  filters[e.target.id] = e.target.value;
+  $("#matches").innerHTML = results();
+});
+function milestones(x) {
+  const done = x.steps.filter((s) => s.released).length;
+  return `<div class="summaryImpact"><span>${icon("users")} <b>${x.log.filter((e) => e.donation).length}</b> ${x.log.filter((e) => e.donation).length === 1 ? "aporte" : "aportes"}</span><span>${icon("circle-check")} <b>${done} de ${x.steps.length}</b> hitos pagados</span><span>${icon("lock-keyhole")} <b>${cop(x.raised - x.paid)}</b> protegidos</span></div>`;
+}
+function impact() {
+  const list = contributions(projects, persona),
+    sent = list.filter((x) => x.index >= 0),
+    supported = [...new Set(sent.map((x) => x.project))];
+  return `<section class="center bank"><div class="line wraprow">${btn("explore", icon("arrow-left") + "Proyectos", "text")}${btn("impact", icon("refresh-cw") + "Actualizar", "text")}</div><h1>Mi impacto</h1><p>Elige un perfil ficticio para consultar sus aportes y solicitudes.</p>
+ <div class="picks">${donors.map((d, i) => btn("persona:" + i, d, "chip", 'aria-pressed="' + (d === persona) + '"')).join("")}</div>
+ <div class="welcomeOrg stack"><b>Aportes confirmados · Demo</b><strong class="big">${cop(sent.reduce((sum, x) => sum + x.row.amount, 0))} COP</strong><span>${sent.length} ${sent.length === 1 ? "aporte" : "aportes"} en ${supported.length} ${supported.length === 1 ? "proyecto" : "proyectos"}</span></div>
+ ${list.length ? `<div class="stack"><h2>Mis movimientos</h2>${list.map(({ project: x, row: r, index }) => `<div class="box stack"><h3>${esc(x.title)}</h3>${index >= 0 ? `<div class="line wraprow"><b>${cop(r.amount)}</b>${badge("Confirmado")}</div><small>${time(x.log[index].date)} · Bogotá</small>${btn("voucher:" + x.key + "|" + r.hash, icon("receipt") + "Ver comprobante", "outline")}` : `${card(r)}${r.status === "Enviado" ? "<p>Pendiente de comprobar el depósito.</p>" : ""}${btn("pick:" + x.key, "Consultar solicitud", "text")}`}</div>`).join("")}</div>` : '<p class="hint">Aún no hay aportes asociados a este perfil.</p>'}
+ ${
+   supported.length
+     ? `<div class="stack"><h2>Avances de las campañas</h2><p>Las entregas se financian entre todos. Los avances corresponden a la campaña completa.</p>
+ ${supported.map((x) => `<article class="box stack"><h3>${esc(x.title)}</h3>${milestones(x)}${btn("pick:" + x.key, "Consultar evidencias y pagos", "outline")}</article>`).join("")}</div>`
+     : ""
+ }
+ <div class="stack">${btn("explore", "Explorar más proyectos")}</div></section>`;
+}
 function coachCard() {
   const r = p.coach;
   const complete = [0, 1, 2].every((i) => p.work?.[i]);

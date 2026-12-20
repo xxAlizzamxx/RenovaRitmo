@@ -1706,3 +1706,310 @@ dialog input[type="file"]::file-selector-button {
     animation-delay: 0.16s;
   }
 }
+.bank h1 {
+  font-size: clamp(36px, 4.5vw, 60px);
+}
+.bank > p {
+  font-size: 17px;
+}
+.filterBar,
+.picks,
+.summaryImpact {
+  display: flex;
+  gap: 12px;
+  flex-wrap: wrap;
+  align-items: center;
+}
+.filterBar {
+  margin: 24px 0 15px;
+}
+.filterBar label {
+  position: relative;
+  flex: 1 1 340px;
+}
+.filterBar svg {
+  position: absolute;
+  top: 15px;
+  left: 16px;
+  color: var(--green);
+}
+.filterBar input,
+.filterBar select {
+  height: 50px;
+  font: 500 16px DM;
+  width: 100%;
+  min-width: 0;
+}
+.filterBar input {
+  padding-left: 46px;
+}
+.filterBar select {
+  flex: 0 1 235px;
+}
+.picks {
+  gap: 8px;
+  margin: 15px 0 26px;
+}
+.chip {
+  background: #fff;
+  border: 1px solid var(--line);
+  border-radius: 40px;
+  padding: 10px 17px;
+  font-size: 14px;
+}
+.chip[aria-pressed="true"] {
+  color: white;
+  background: var(--green);
+  border-color: var(--green);
+}
+.spot,
+.cause {
+  border: 1px solid var(--line);
+  border-radius: 24px;
+  overflow: hidden;
+  display: grid;
+  background: #fff;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.spot {
+  grid-template-columns: 1.05fr 1fr;
+  background: #e1f3e7;
+  border: 0;
+}
+.cover {
+  position: relative;
+  overflow: hidden;
+  background: #d5e7d9;
+}
+.landscape,
+.cover img {
+  position: absolute;
+  width: 100%;
+  height: 100%;
+  inset: 0;
+  object-fit: cover;
+  stroke: none;
+  fill: initial;
+}
+.cover .pill {
+  position: absolute;
+  left: 16px;
+  top: 16px;
+  background: #fffdf4;
+}
+.spot > .stack {
+  padding: clamp(24px, 3vw, 44px);
+  gap: 14px;
+  align-content: center;
+}
+.spot h2 {
+  font-size: clamp(30px, 3.2vw, 44px);
+}
+.progressBar,
+.pool {
+  height: 10px;
+  overflow: hidden;
+  background: #d1dfd5;
+  border-radius: 30px;
+  display: flex;
+}
+.progressBar i,
+.pool i:first-child {
+  background: #1c815b;
+  border-radius: inherit;
+}
+.progressBar + .line {
+  margin-top: -5px;
+}
+.catalogHeading {
+  margin: 32px 0 18px;
+}
+.causes {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 22px;
+}
+.cause {
+  grid-template-rows: auto 1fr;
+}
+.cause .cover {
+  aspect-ratio: 1.95;
+}
+.cause .stack {
+  padding: 22px;
+  gap: 12px;
+  grid-template-rows: auto auto 1fr auto auto auto;
+}
+.cause h3 {
+  font-size: 25px;
+}
+.cause .text {
+  justify-self: start;
+  padding: 7px 0;
+}
+.cause p {
+  font-size: 15px;
+}
+.summaryImpact {
+  margin: 28px 0 0;
+  justify-content: space-around;
+  padding: 19px 12px;
+  background: #fff;
+  border: 1px solid var(--line);
+  border-radius: 18px;
+}
+.summaryImpact span {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  font-size: 15px;
+}
+.summaryImpact svg {
+  color: var(--green);
+}
+.box .summaryImpact {
+  margin: 0;
+  background: var(--cream);
+}
+.pool {
+  height: 17px;
+  background: #fff;
+}
+.pool i:first-child {
+  border-radius: 0;
+}
+.pool i:last-child {
+  background: #e9ad3d;
+}
+.dot:before {
+  display: inline-block;
+  content: "";
+  width: 11px;
+  height: 11px;
+  border-radius: 50%;
+  margin-right: 6px;
+  background: #fff;
+  box-shadow: 0 0 0 1px #18443226;
+}
+.dot.held:before {
+  background: #e9ad3d;
+}
+.dot.paid:before {
+  background: #1c815b;
+}
+.technical {
+  background: none;
+  border: 0;
+  padding: 0;
+}
+.technical summary {
+  padding: 5px 0;
+  font-size: 14px;
+  font-weight: 700;
+}
+.technical .line {
+  flex-wrap: wrap;
+  gap: 4px;
+}
+.balance .line {
+  flex-wrap: wrap;
+  gap: 5px;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .progressBar i,
+  .pool i {
+    animation: grow 0.52s ease-out;
+    transform-origin: left;
+  }
+  .cause,
+  .spot {
+    animation: rise 0.3s ease-out;
+  }
+}
+@media (max-width: 970px) {
+  .causes {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .spot {
+    grid-template-columns: 45% 55%;
+  }
+}
+@media (max-width: 720px) {
+  .spot,
+  .causes {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .spot .cover {
+    aspect-ratio: 1.9;
+  }
+  .picks {
+    gap: 6px;
+  }
+  .chip {
+    padding: 9px 12px;
+    font-size: 13px;
+  }
+  .filterBar select {
+    flex: 1 1 100%;
+  }
+  .bank .eyebrow {
+    font-size: 12px;
+  }
+  .summaryImpact {
+    align-items: start;
+    flex-direction: column;
+    padding-left: 18px;
+  }
+  .bank .outline {
+    font-size: 14px;
+    padding: 10px;
+  }
+}
+@media (max-width: 970px) {
+  [data-page="campaign"] nav,
+  [data-page="explore"] nav,
+  [data-page="impact"] nav {
+    gap: 12px;
+  }
+}
+@media (max-width: 790px) {
+  [data-page="campaign"] nav button,
+  [data-page="explore"] nav button,
+  [data-page="impact"] nav button {
+    font-size: 13px;
+  }
+  [data-page="campaign"] nav,
+  [data-page="explore"] nav,
+  [data-page="impact"] nav {
+    gap: 4px;
+  }
+}
+@media (max-width: 415px) {
+  .bank .eyebrow {
+    font-size: 10px;
+    letter-spacing: 0.08em;
+    gap: 4px;
+  }
+  .bank .line {
+    gap: 8px;
+  }
+  .bank .outline {
+    padding: 8px;
+    font-size: 13px;
+  }
+  .bank .eyebrow svg {
+    width: 18px;
+  }
+  .filterBar {
+    margin: 16px 0 10px;
+    gap: 8px;
+  }
+  .picks {
+    margin: 10px 0 18px;
+  }
+  .chip {
+    font-size: 12px;
+    padding: 9px;
+  }
+}
