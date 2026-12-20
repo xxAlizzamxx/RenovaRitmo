@@ -1,3 +1,4 @@
+import { fileURLToPath } from "node:url";
 import { presentation } from "./lib/jury.js";
 import { randomBytes } from "node:crypto";
 import { configured } from "./lib/gemini.js";
@@ -87,13 +88,21 @@ createServer(async (req, res) => {
       }
       if (Object.hasOwn(assets, path)) {
         const [file, type] = assets[path];
-        return send(200, readFileSync(file), type);
+        return send(
+          200,
+          readFileSync(fileURLToPath(new URL(file, import.meta.url))),
+          type,
+        );
       }
       if (path === "/api")
         return send(200, {
           projects: projects.map(withCodes),
           sample,
           vision: configured(),
+          aiDemo:
+            process.env.RENOVA_AI_DEMO === "1"
+              ? JSON.parse(readFileSync("../ia-resultados.json", "utf8"))
+              : undefined,
         });
       if (path === "/report") {
         const p = projects.find((x) => x.key === url.searchParams.get("key"));

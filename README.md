@@ -146,3 +146,13 @@ El [informe descargable](demo/ensayo-completo.html) permite comprobar en el nave
 - El ensayo comprueba que la aplicación rechace aportes sin autorización, solicitudes reutilizadas, soportes repetidos, pagos sin aprobación y pagos duplicados. Los perfiles y documentos son sintéticos. Las pruebas no acreditan identidad real ni ejecución física del proyecto.
 
 
+
+## Ensayo del Coach y el semáforo con Gemini
+
+Guarda GEMINI_API_KEY en el archivo .env local y reinicia la instancia que deba cargarlo. Nunca publiques ese archivo. TRUSTLESS_WORK_API_KEY queda reservado para REST y no interviene en las llamadas actuales al contrato de Testnet.
+
+1. Ejecuta `npm run verify:gemini` para hacer tres consultas con datos ficticios. Consume cuota. Evalúa las prácticas y contrasta la factura de sonido con dos presupuestos. Exige que Gemini responda y que la discrepancia de monto active una alerta roja.
+2. Ejecuta `npm run demo:gemini` y abre [la vista de prueba](http://127.0.0.1:4181/#route). La primera carga prepara un borrador con el resultado del Coach. La tarjeta superior muestra el último ensayo guardado, incluso si vuelves a evaluar el borrador.
+3. Usa el botón del Coach y marca el consentimiento únicamente si deseas otra consulta. El semáforo de la prueba no envía transacciones. Las campañas normales requieren autorización para enviar archivos a Gemini.
+
+Los resultados son recomendaciones. Los controles de presupuesto y huellas se ejecutan localmente. Los puntajes pueden variar y una alerta roja prevalece aunque otros controles coincidan.

@@ -37,7 +37,8 @@ const lessons = [
   ["Formulación de proyectos"],
   ["Contabilidad"],
 ];
-let vision = false;
+let vision = false,
+  aiDemo;
 let p,
   projects,
   sample,
@@ -291,6 +292,16 @@ function documents(admin = false) {
    })
    .join("")}</section>`;
 }
+function aiPreview() {
+  const { coach, result, mismatch } = aiDemo;
+  return `<section class="box stack"><div class="line wraprow"><h2>Prueba de Gemini</h2>${btn("showCoach", "Ir al Coach", "outline")}</div>
+ <p>Resultados guardados del ensayo con Música circular. Abrir esta vista no consume cuota ni genera pagos.</p>
+ <h3>Coach Renova IA</h3>
+ ${coach.modules.map((m, i) => `<div class="line wraprow">${lessons[i][0]}${badge(m.score + "/100")}</div>`).join("")}
+ <h3>Semáforo de evidencias</h3><p>La misma factura ficticia de $250.000 se comparó con dos presupuestos para un parlante portátil.</p>
+ ${[result, mismatch].map((r, i) => `<div class="signal ${r.level} stack"><div class="line wraprow"><b>Presupuesto ${cop(i ? 350000 : 250000)}</b><strong><span></span>${{ green: "Coherente", yellow: "Revisar", red: "Inconsistente" }[r.level]} · ${r.score}/100</strong></div><p>${[...r.alerts, ...r.good].map(esc).join(" · ")}</p></div>`).join("")}
+ <small>Gemini recomienda. La Fundación revisa y Tesorería firma el pago.</small></section>`;
+}
 function route() {
   const top = `<div class="line wraprow"><div class="eyebrow">${icon("sprout")} Organización</div>${btn("new", icon("plus") + "Crear perfil", "outline")}</div>`;
   if (!p)
@@ -319,7 +330,7 @@ function route() {
                 files[Object.keys(files).find((k) => !p.docs?.[k])][0],
             ]
           : ["requestSeal", "Solicitar Sello Renova"];
-  return `<section class="center school">${top}
+  return `<section class="center school">${top}${aiDemo ? aiPreview() : ""}
  <section class="welcomeOrg stack"><div class="line wraprow">${badge(p.sealed ? "Sello Renova otorgado" : p.requested ? "Solicitud en revisión" : "Tu ruta al Sello Renova")}<strong>${total} de 8 pasos</strong></div>
  <h1>${esc(p.name)}</h1><div class="track"><div style="width:${total * 12.5}%"></div></div>
  ${p.feedback && !locked ? `<p class="hint">La fundación pide ajustar tu solicitud. ${esc(p.feedback)}</p>` : ""}
@@ -853,6 +864,9 @@ async function perform(action, b) {
       break;
     case "identity":
       identityForm(false);
+      break;
+    case "showCoach":
+      $("#coach")?.focus();
       break;
     case "coach":
       form(
@@ -1420,6 +1434,7 @@ async function init() {
   const data = await api("/api");
   projects = data.projects;
   vision = data.vision;
+  aiDemo = data.aiDemo;
   sample = data.sample;
   p =
     projects.find((x) => x.key === location.hash.slice(1)) ??
