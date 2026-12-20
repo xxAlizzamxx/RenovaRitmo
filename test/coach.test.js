@@ -95,3 +95,16 @@ test("Sin clave el modelo no recibe datos", async (t) => {
   assert.equal(calls.length, 0);
   assert.equal(r.engine, "Reglas locales");
 });
+test("Gemini recibe el entregable elegido y deja los saldos al cálculo local", async (t) => {
+  mock(t, response);
+  await evaluate(
+    plan,
+    [work[0], { step: 1, proof: "Acta del taller" }, work[2]],
+    true,
+  );
+  const prompt = calls[0].contents[0].parts[0].text;
+  const data = JSON.parse(prompt.slice(prompt.indexOf("{")));
+  assert.equal(data.formulacion.entrega, plan.steps[1].deliverable);
+  assert.deepEqual(data.contabilidad, { registro: work[2].record });
+  assert.ok(!("step" in data.formulacion));
+});

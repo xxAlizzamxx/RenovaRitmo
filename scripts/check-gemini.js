@@ -1,41 +1,12 @@
 import assert from "node:assert/strict";
-import { readFileSync } from "node:fs";
+import { writeFileSync, mkdirSync, readFileSync } from "node:fs";
 import { configured } from "../lib/gemini.js";
 import { evaluate } from "../lib/coach.js";
 import { analyze } from "../lib/evidence.js";
 
 // Ejecutar solo a petición del operador. Consume cuota y usa datos ficticios.
 assert.ok(configured(), "Configura GEMINI_API_KEY en .env");
-const plan = {
-  title: "Música circular",
-  story: "Jornadas musicales de reciclaje en Barranquilla.",
-  goal: 750000,
-  steps: [
-    {
-      title: "Dos tambores",
-      amount: 500000,
-      deliverable: "Dos tambores para las jornadas",
-    },
-    {
-      title: "Equipo de sonido",
-      amount: 250000,
-      deliverable: "Factura del parlante portátil",
-    },
-  ],
-};
-const work = [
-  {
-    audience: "Familias del barrio",
-    message:
-      "Participa en Música circular. Nuestra meta es de $750.000 para dos tambores y un parlante.",
-  },
-  { step: 1, proof: "Factura de compra y video del parlante funcionando." },
-  {
-    balance: 250000,
-    record:
-      "Archivar la factura y registrar cada pago con fecha, concepto e importe.",
-  },
-];
+import { plan, work } from "./ai-sample.js";
 const invoice = readFileSync(
   new URL("../demo/factura-sonido.pdf", import.meta.url),
 );
@@ -59,3 +30,14 @@ assert.equal(coach.modules.length, 3);
 assert.equal(result.engine, "Gemini");
 assert.ok(result.good.includes("Total coincide con el presupuesto"));
 assert.ok(result.good.includes("Contenido compatible"));
+
+const mismatch = await analyze(invoice, { ...h, amount: 350000 }, true);
+console.log(mismatch.engine, mismatch.level, mismatch.alerts);
+assert.equal(mismatch.engine, "Gemini");
+assert.equal(mismatch.level, "red");
+assert.ok(mismatch.alerts.includes("Monto distinto al presupuesto"));
+mkdirSync(".local", { recursive: true });
+writeFileSync(
+  ".local/ia-resultados.json",
+  JSON.stringify({ coach, result, mismatch }),
+);
