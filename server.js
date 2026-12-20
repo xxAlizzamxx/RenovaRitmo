@@ -29,6 +29,7 @@ function withCodes(p) {
 }
 const port = Number(process.env.PORT || 4180);
 const assets = {
+  "/panel.js": ["public/panel.js", "text/javascript; charset=utf-8"],
   "/donor.js": ["public/donor.js", "text/javascript; charset=utf-8"],
   "/sonrisas.webp": ["public/sonrisas.webp", "image/webp"],
   "/equipo.webp": ["public/equipo.webp", "image/webp"],
