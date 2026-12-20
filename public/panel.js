@@ -10,6 +10,7 @@ export function portfolio(projects, now = Date.now()) {
     orgs: [],
     campaigns: [],
     gifts: [],
+    certificates: [],
     proofs: [],
     payments: [],
   };
@@ -69,6 +70,17 @@ export function portfolio(projects, now = Date.now()) {
       );
     });
     for (const r of x.requests || []) {
+      if (r.certificate && r.hash && deposits.has(r.hash)) {
+        const c = r.certificate;
+        add(
+          "certificates",
+          c.status,
+          r.profile,
+          r,
+          c.status === "Pendiente" ? "Revisar certificado" : "",
+          r.id,
+        );
+      }
       if (r.hash && deposits.has(r.hash)) continue;
       const status = giftStatus(r, now);
       if (status === "Pendiente") review += r.amount;

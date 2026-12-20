@@ -247,7 +247,15 @@ const app = createServer(async (req, res) => {
       }
       if (schoolActions.includes(data.action))
         return send(200, withCodes(await school(p, data)));
-      if (["screen", "decide", "donate"].includes(data.action))
+      if (
+        [
+          "screen",
+          "decide",
+          "donate",
+          "askCertificate",
+          "reviewCertificate",
+        ].includes(data.action)
+      )
         return send(200, withCodes(await gate(p, data)));
       return send(200, withCodes(await act(p, data)));
     } finally {
