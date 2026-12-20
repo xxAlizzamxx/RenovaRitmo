@@ -341,7 +341,7 @@ function documents(admin = false) {
       )
       .join("")}</section>`;
   const count = Object.keys(p.docs || {}).length;
-  return `<section class="box stack paper"><div class="line wraprow"><h2>Documentos</h2>${badge(count + " de 3")}</div>
+  return `<section id="orgDocs" class="box stack paper"><div class="line wraprow"><h2>Documentos</h2>${badge(count + " de 3")}</div>
  <small>Solo para revisión de la Fundación. Usa archivos ficticios sin datos personales. PDF, JPG o PNG de hasta 2 MB por archivo.</small>
  ${Object.entries(files)
    .map(([key, [title, help]]) => {
@@ -387,12 +387,14 @@ function office() {
 function route() {
   if (showcase)
     return `<section class="center school"><div class="eyebrow">Organización · Expediente de prueba</div><h1>${esc(p.name)}</h1><div class="box stack">${badge("Sello Renova otorgado")}${bio()}${outlinePlan()}${btn("jury", "Probar el recorrido")}${btn("manage", "Explorar entregas y pagos", "outline")}</div>${classroom()}${documents(true)}</section>`;
-  const top = `<div class="line wraprow"><div class="eyebrow">${icon("sprout")} Organización</div>${btn("new", icon("plus") + "Crear perfil", "outline")}</div>`;
+  const top = `<div class="line wraprow"><div class="eyebrow">${icon("sprout")} Organización</div>${btn("new", icon("plus") + (p ? "Otro perfil" : "Crear perfil"), "outline")}</div>`;
   if (!p)
     return `<section class="center">${top}${heading("Tu camino en Renova", "Crea el perfil de tu organización para preparar tu primer proyecto.")}</section>`;
   if (p.id)
-    return `<section class="center school">${top}<section class="welcomeOrg stack"><h1>${esc(p.name)}</h1><p>Gestiona tu campaña, prepara propuestas y lleva el registro de tus gastos.</p><div>${workspace && p.org ? btn("addProject", icon("plus") + " Nuevo proyecto") : btn("new", "Crear perfil")}</div></section>
- <div class="box stack"><div class="line wraprow"><h2>Continuar un proyecto</h2>${btn("projects", "Cambiar proyecto", "text")}</div><strong>${esc(p.name)}</strong><p>${esc(p.title)}</p>${badge(icon("badge-check") + "Sello Renova")}${btn("manage", "Gestionar campaña y evidencias")}${resultsCard(p, true)}${p.learning && kit ? comparison(p.learning) : ""}${p.org ? btn("portfolio", "Mi portafolio", "outline") : ""}</div></section>`;
+    return `<section class="center school"><div class="line wraprow"><span class="eyebrow">${icon("sprout")} ${esc(p.name)}</span>${btn("projects", "Cambiar proyecto", "text")}</div>
+ ${communityBanner("route", p.title, "Tu campaña está publicada. Revisa las entregas y comparte los resultados de tu comunidad.", btn("manage", "Gestionar campaña y evidencias " + icon("arrow-right")))}
+ <div class="orgActions">${workspace && p.org ? btn("finance", icon("chart-column") + " Consultar finanzas", "outline") + btn("addProject", icon("plus") + " Nuevo proyecto", "outline") : btn("new", "Crear perfil", "outline")}</div>
+ ${resultsCard(p, true)}${p.learning && kit ? comparison(p.learning) : ""}</section>`;
   const locked = p.requested || p.sealed,
     done = Object.keys(p.docs || {}).length;
   const ready = p.org && p.plan && done === 3 && p.lessons.length === 3;
@@ -424,16 +426,27 @@ function route() {
  ${p.feedback && !locked ? `<p class="hint">La fundación pide ajustar tu solicitud. ${esc(p.feedback)}</p>` : ""}
  ${p.requested ? "<p>Reciclando Sonrisas revisará tu expediente. Podrás publicar cuando recibas el sello.</p>" : p.sealed ? btn("launch", "Revisar y publicar en Testnet") : btn(next[0], next[1] + icon("arrow-right"))}
  </section>
- <div class="box stack"><div class="line wraprow"><h2>Mi perfil</h2>${!locked ? btn("identity", p.org ? "Editar" : "Completar", "text") : ""}</div>${bio()}${p.org ? btn("portfolio", icon("download") + "Ver portafolio", "outline") : ""}</div>
- <div class="box stack"><div class="line wraprow"><h2>Plan de campaña</h2>${!locked ? btn("publish", p.plan ? "Editar plan" : "Crear plan", "text") : ""}</div>${p.plan ? outlinePlan() : "<p>Define qué cambiará en tu comunidad y cuánto cuesta cada entrega.</p>"}</div>
+ <div class="routeJumps">${[
+   ["orgProfile", "Perfil", "users-round"],
+   ["orgPlan", "Plan", "clipboard-list"],
+   ["school", "Escuela", "graduation-cap"],
+   ["orgDocs", "Documentos", "file-text"],
+   ["orgSeal", "Sello", "badge-check"],
+ ]
+   .map(([id, label, symbol]) =>
+     btn("jump:" + id, icon(symbol) + label, "jumpBtn"),
+   )
+   .join("")}</div>
+ <div class="box stack" id="orgProfile"><div class="line wraprow"><h2>Mi perfil</h2>${!locked ? btn("identity", p.org ? "Editar" : "Completar", "text") : ""}</div>${bio()}${p.org ? btn("portfolio", icon("download") + "Ver portafolio", "outline") : ""}</div>
+ <div class="box stack" id="orgPlan"><div class="line wraprow"><h2>Plan de campaña</h2>${!locked ? btn("publish", p.plan ? "Editar plan" : "Crear plan", "text") : ""}</div>${p.plan ? `<details class="planPreview"><summary>${esc(p.plan.title)} · ${cop(p.plan.goal)} COP</summary><div class="stack">${outlinePlan()}</div></details>` : "<p>Define qué cambiará en tu comunidad y cuánto cuesta cada entrega.</p>"}</div>
  ${classroom()}${documents()}
- <section class="box stack"><h2>${icon("badge-check")} Sello Renova</h2><p>${p.sealed ? "Reciclando Sonrisas aprobó tu solicitud." : p.requested ? "Tu perfil y tu plan están protegidos durante la revisión." : "Completa tu perfil, el plan, las tres prácticas y los tres documentos. La fundación revisará tu solicitud."}</p>${!locked && ready ? btn("requestSeal", "Solicitar revisión") : ""}</section></section>`;
+ <section id="orgSeal" class="box stack"><h2>${icon("badge-check")} Sello Renova</h2><p>${p.sealed ? "Reciclando Sonrisas aprobó tu solicitud." : p.requested ? "Tu perfil y tu plan están protegidos durante la revisión." : "Completa tu perfil, el plan, las tres prácticas y los tres documentos. La fundación revisará tu solicitud."}</p>${!locked && ready ? btn("requestSeal", "Solicitar revisión") : ""}</section></section>`;
 }
 function application() {
   if (!p.requested)
     return `<div class="box stack"><h3>${esc(p.name)}</h3><p>${p.feedback ? "Correcciones solicitadas" : "Esperando la solicitud de la organización."}</p></div>`;
-  return `<div class="box stack"><h2>Solicitud de sello</h2>${bio()}${outlinePlan()}${classroom()}</div>${documents(true)}
- <div class="box stack"><p>Revisa la identidad, el respaldo comunitario y los ejercicios antes de decidir. Recibir un archivo no acredita su autenticidad.</p>
+  return `<div class="box stack"><div class="line wraprow"><h2>Solicitud de sello</h2>${btn("jump:sealDecision", "Ir a la decisión", "outline mini")}</div>${bio()}${outlinePlan()}${classroom()}</div>${documents(true)}
+ <div id="sealDecision" class="box stack"><p>Revisa la identidad, el respaldo comunitario y los ejercicios antes de decidir. Recibir un archivo no acredita su autenticidad.</p>
  ${btn("returnSeal", "Pedir correcciones", "outline")}${btn("seal", "Otorgar Sello Renova")}</div>`;
 }
 function classroom() {
@@ -717,6 +730,37 @@ function detailBody(r) {
     }
   }
 }
+// Mismo paisaje del Atlántico y acentos de color para los tres perfiles.
+function communityBanner(role, title, description, action = "") {
+  const item = rolesUI[role];
+  return `<section class="communityBanner">
+ <div><div class="eyebrow">${icon(item.symbol)} Renova Ritmo · ${item.title}</div>
+ <h1>${esc(title)}</h1><p>${esc(description)}</p>${action}</div>
+ <svg class="hills" viewBox="0 0 400 178" preserveAspectRatio="xMaxYMax meet" aria-hidden="true">
+ <circle cx="267" cy="82" r="53" fill="#ffca59"/>
+ <path fill="#91d6ad" d="M0 178C110 165 112 56 255 107Q336 142 400 57V178"/>
+ <path fill="#4fb487" d="M80 178Q155 94 238 137Q317 86 400 100V178"/>
+ <path fill="#228063" d="M75 178Q160 121 271 156Q337 119 400 126V178"/>
+ <path fill="#075640" d="M190 178Q267 145 328 164Q355 140 400 135V178"/>
+ <g stroke="#115640" stroke-width="3" fill="none"><path d="M110 71q10-7 20 3q9-12 21-6m14-22q8-6 16 3q7-10 16-5"/></g>
+ <g stroke="#13523c" stroke-width="4"><path d="M336 153V67m0 38l17-18m-17 34l-20-20"/></g>
+ <g fill="#146747"><path d="M336 80Q300 65 313 32Q351 42 336 80M336 99Q341 61 379 65Q373 100 336 99M330 115Q293 116 293 82Q332 80 330 115"/></g>
+ </svg></section>`;
+}
+function panelSelector(data, area) {
+  const options = Object.entries(areas).map(([id, [label]]) => {
+    const count = data.tasks.filter((x) => x.area === id).length;
+    return `<option value="${id}" ${id === area ? "selected" : ""}>${label}${count ? " · " + count + " por atender" : ""}</option>`;
+  });
+  return (
+    '<label class="panelSelect">Sección del panel<select id="panelSection">' +
+    options.join("") +
+    "</select></label>"
+  );
+}
+main.addEventListener("change", (e) => {
+  if (e.target.id === "panelSection") goto("foundation", false, e.target.value);
+});
 function foundation() {
   const data = portfolio(projects);
   let [, area, key, ref = ""] = location.hash.split("/");
@@ -728,18 +772,39 @@ function foundation() {
   const rows = data.sections[area];
   const record = rows?.find((r) => r.project.key === key && r.ref === ref);
   if (record) p = record.project;
-  return `<section class="desk stack"><div class="line wraprow"><div><div class="eyebrow">Reciclando Sonrisas</div><h1>Panel de la Fundación</h1><small>Stellar Testnet · Valores de prueba en COP</small></div>${btn("syncPanel", icon("refresh-cw") + "Actualizar", "outline")}</div>
- <div class="deskNav">${Object.entries(areas)
-   .map(([id, [label, symbol]]) => {
-     const count = data.tasks.filter((r) => r.area === id).length;
-     return btn(
-       "panel:" + id,
-       icon(symbol) + label + (count ? `<b>${count}</b>` : ""),
-       "deskTab",
-       id === area ? 'aria-current="page"' : "",
-     );
-   })
-   .join("")}</div>
+  const n = data.tasks.length;
+  const head =
+    area === "summary"
+      ? communityBanner(
+          "foundation",
+          "Panel de la Fundación",
+          n
+            ? (n === 1
+                ? "Tienes una tarea pendiente."
+                : "Tienes " + n + " tareas pendientes.") +
+                " Revisa primero las solicitudes del equipo."
+            : "Estás al día. Consulta campañas, pagos y resultados.",
+          btn("syncPanel", icon("refresh-cw") + " Actualizar", "outline mini"),
+        )
+      : '<div class="line wraprow"><div class="eyebrow">' +
+        icon(areas[area][1]) +
+        " Fundación · " +
+        areas[area][0] +
+        "</div>" +
+        btn("syncPanel", icon("refresh-cw") + " Actualizar", "outline mini") +
+        "</div>";
+  return `<section class="desk stack">${head}${panelSelector(data, area)}
+  <div class="deskNav">${Object.entries(areas)
+    .map(([id, [label, symbol]]) => {
+      const count = data.tasks.filter((r) => r.area === id).length;
+      return btn(
+        "panel:" + id,
+        icon(symbol) + label + (count ? `<b>${count}</b>` : ""),
+        "deskTab",
+        id === area ? 'aria-current="page"' : "",
+      );
+    })
+    .join("")}</div>
  ${area === "summary" ? dashboardSummary(data) : record ? `<div class="deskDetail stack"><div class="line wraprow">${btn("panel:" + area, icon("arrow-left") + areas[area][0], "text")}${badge(esc(record.status), record.task ? "warm" : "")}</div><h2>${esc(record.title)}</h2>${!["campaigns", "orgs"].includes(area) ? btn("panel:campaigns/" + p.key, esc(p.title) + " · " + esc(p.name), "text") : ""}${detailBody(record)}</div>` : panelList(area, rows)}</section>`;
 }
 function proofInfo(s) {
@@ -2321,7 +2386,7 @@ let persona = donors.includes(localStorage.getItem("renova-donor"))
   ? localStorage.getItem("renova-donor")
   : donors[0];
 function cover(x) {
-  if (!x.org && /Tambores|Música circular/i.test(x.title))
+  if (/Tambores|Música circular/i.test(x.title))
     return '<img src="./tambores.png" alt="">';
   const kind = categories.indexOf(category(x));
   const sky = ["#f8b642", "#9bded1", "#f9bb99", "#ffdf89"][kind];
@@ -2356,10 +2421,12 @@ function results() {
     list.find((x) => x.raised > 0 && x.raised < x.goal && x.requests) ||
     list[0];
   const all = !(filters.query || filters.line || filters.status);
+  if (!projects.some((x) => x.id))
+    return `<div class="box stack"><h2>Aún no hay campañas publicadas</h2><p>Mientras se preparan, conoce el recorrido de una donación en el ensayo de EcoRitmo.</p>${btn("jury", "Ver el recorrido")}</div>`;
   if (!list.length)
     return `<div class="box stack"><h2>Sin resultados</h2><p>Prueba otra categoría o cambia tu búsqueda.</p>${btn("resetFilters", "Ver todas las campañas", "outline")}</div>`;
   const cards = list.filter((x) => !all || x !== featured);
-  return `${all ? `<article class="spot"><div class="cover">${cover(featured)}${badge(icon("sparkles") + "Destacado")}</div><div class="stack"><small>${esc(featured.name)} · ${esc(category(featured))} · ${esc(featured.org?.town || "Barranquilla")}</small><h2>${esc(featured.title)}</h2><p>${esc(featured.story)}</p>${fundingBar(featured)}<div>${btn("pick:" + featured.key, "Conocer el proyecto" + icon("arrow-right"))}</div></div></article>` : ""}
+  return `${all ? `<article class="spot"><div class="cover">${cover(featured)}${badge(featured.raised === featured.goal ? icon("circle-check") + "Meta alcanzada" : icon("sparkles") + "Destacado")}</div><div class="stack"><small>${esc(featured.name)} · ${esc(category(featured))} · ${esc(featured.org?.town || "Barranquilla")}</small><h2>${esc(featured.title)}</h2><p>${esc(featured.story)}</p>${fundingBar(featured)}<div>${btn("pick:" + featured.key, (featured.raised === featured.goal ? "Ver entregas y resultados" : "Conocer el proyecto") + icon("arrow-right"))}</div></div></article>` : ""}
  ${
    cards.length
      ? `<div class="line wraprow catalogHeading"><h2>${all ? "Más iniciativas" : "Resultados"}</h2><small>${cards.length} ${cards.length === 1 ? "proyecto" : "proyectos"}</small></div>
@@ -2375,9 +2442,8 @@ function results() {
  }`;
 }
 function explore() {
-  return `<section class="bank"><div class="line wraprow"><div class="eyebrow">${icon("heart")} Banco de proyectos</div>${badge(icon("shield-check") + "Demo")}</div>
- <h1>Proyectos del Atlántico</h1><p>Encuentra una causa y sigue cada entrega. Campañas de demostración con aportes de prueba.</p>
- <div class="filterBar"><label>${icon("search")}<input type="search" aria-label="Buscar proyecto, colectivo o municipio" placeholder="Busca una causa o municipio" value="${esc(filters.query)}" id="query"></label>
+  return `<section class="bank">${communityBanner("explore", "Proyectos del Atlántico", "Elige una causa y sigue cada entrega. Todos los aportes son de prueba.")}
+  <div class="filterBar"><label>${icon("search")}<input type="search" aria-label="Buscar proyecto, colectivo o municipio" placeholder="Busca una causa o municipio" value="${esc(filters.query)}" id="query"></label>
  <select id="status" aria-label="Estado del recaudo">${[
    ["", "Todos los estados"],
    ["open", "En recaudación"],
@@ -2388,7 +2454,7 @@ function explore() {
        `<option value="${v}" ${v === filters.status ? "selected" : ""}>${t}</option>`,
    )
    .join("")}</select></div>
- <div class="picks" aria-label="Filtrar por categoría">${["", ...categories].map((t, i) => btn("filter:" + i, t || "Todas", "chip", 'aria-pressed="' + (t === filters.line) + '"')).join("")}</div>
+ <div class="picks" aria-label="Filtrar por categoría">${["", ...categories].map((t, i) => btn("filter:" + i, (i ? icon(["trees", "recycle", "binoculars", "house"][i - 1]) : "") + (t || "Todas"), "chip", 'aria-pressed="' + (t === filters.line) + '"')).join("")}</div>
  <div id="matches" aria-live="polite">${results()}</div></section>`;
 }
 document.addEventListener("input", (e) => {
@@ -2454,8 +2520,8 @@ function impact() {
   const list = contributions(projects, persona),
     sent = list.filter((x) => x.index >= 0),
     supported = [...new Set(sent.map((x) => x.project))];
-  return `<section class="center bank"><div class="line wraprow">${btn("explore", icon("arrow-left") + "Proyectos", "text")}${btn("impact", icon("refresh-cw") + "Actualizar", "text")}</div><h1>Mi impacto</h1><p>Elige un perfil ficticio para consultar sus aportes y solicitudes.</p>
- <div class="picks">${donors.map((d, i) => btn("persona:" + i, d, "chip", 'aria-pressed="' + (d === persona) + '"')).join("")}</div>
+  return `<section class="center bank">${communityBanner("explore", "Mi impacto", "Selecciona un perfil de prueba para consultar sus aportes y resultados.", btn("impact", icon("refresh-cw") + " Actualizar", "outline mini"))}
+  <div class="picks">${donors.map((d, i) => btn("persona:" + i, d, "chip", 'aria-pressed="' + (d === persona) + '"')).join("")}</div>
  <div class="welcomeOrg stack"><b>Aportes confirmados · Demo</b><strong class="big">${cop(sent.reduce((sum, x) => sum + x.row.amount, 0))} COP</strong><span>${sent.length} ${sent.length === 1 ? "aporte" : "aportes"} en ${supported.length} ${supported.length === 1 ? "proyecto" : "proyectos"}</span>${supported.some((x) => validatedImpact(x)) ? btn("seeOutcomes", icon("sprout") + " Ver resultados validados", "outline") : ""}</div>
  ${list.length ? `<div class="stack"><h2>Mis movimientos</h2>${list.map(({ project: x, row: r, index }) => `<div class="box stack"><h3>${esc(x.title)}</h3>${index >= 0 ? `<div class="line wraprow"><b>${cop(r.amount)}</b>${badge("Confirmado")}</div><small>${time(x.log[index].date)} · Bogotá</small>${btn("voucher:" + x.key + "|" + r.hash, icon("receipt") + "Ver comprobante", "outline")}${certificateAction(x, r)}` : `${card(r)}${r.status === "Enviado" ? "<p>Pendiente de comprobar el depósito.</p>" : ""}${btn("pick:" + x.key, "Ir a la campaña", "text")}`}</div>`).join("")}</div>` : '<p class="hint">Aún no hay aportes asociados a este perfil.</p>'}
  ${

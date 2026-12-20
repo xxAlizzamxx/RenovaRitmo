@@ -2681,7 +2681,7 @@ dialog:has(.allocation) {
     font-size: 10pt;
     max-width: none;
   }
-  .orgSpace .orgSpace .orgTools {
+  .orgSpace .orgTools {
     display: none !important;
   }
   .orgSpace .orgHero,
@@ -3135,5 +3135,199 @@ body:not([data-page="home"]) main.wrap {
       background 0.2s,
       box-shadow 0.2s,
       transform 0.2s;
+  }
+}
+
+.communityBanner {
+  isolation: isolate;
+  position: relative;
+  overflow: hidden;
+  border-radius: 26px;
+  padding: clamp(24px, 3vw, 36px);
+  background: linear-gradient(110deg, #eff9ef, var(--wash));
+}
+.communityBanner > div {
+  max-width: 70%;
+  position: relative;
+  z-index: 1;
+}
+.communityBanner .eyebrow {
+  font-size: 12px;
+  letter-spacing: 0.11em;
+  color: var(--role);
+}
+.communityBanner h1,
+.center .communityBanner h1,
+.desk .communityBanner h1 {
+  color: var(--canopy);
+  font: 800 clamp(32px, 3.8vw, 50px)/1.04 Bric;
+  letter-spacing: -0.048em;
+  margin: 10px 0;
+}
+.communityBanner p {
+  max-width: 580px;
+  color: #2b5647;
+}
+.communityBanner .hills {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  width: 38%;
+  height: 100%;
+  stroke: none;
+  z-index: 0;
+}
+.communityBanner button {
+  margin-top: 15px;
+}
+.communityBanner .outline {
+  background: white;
+}
+.bank > .communityBanner,
+.school > .communityBanner,
+.orgActions {
+  margin: 0 0 22px;
+}
+.school > .communityBanner {
+  margin-top: 15px;
+}
+.orgActions {
+  display: flex;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+.school > .outcomes {
+  margin-top: 16px;
+}
+.orgActions button {
+  flex: 1;
+}
+.routeJumps {
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+  gap: 6px;
+  margin-top: 16px;
+  border: 1px solid var(--line);
+  border-radius: 18px;
+  padding: 6px;
+  background: white;
+}
+.jumpBtn {
+  flex-direction: column;
+  gap: 6px;
+  padding: 12px 0;
+  font-size: 14px;
+  border-radius: 12px;
+}
+.jumpBtn:hover,
+.jumpBtn:focus-visible {
+  background: var(--mint);
+}
+.jumpBtn svg {
+  color: var(--leaf);
+}
+.planPreview summary {
+  color: var(--green);
+  font-weight: 700;
+  cursor: pointer;
+  overflow-wrap: anywhere;
+}
+.planPreview[open] summary {
+  margin-bottom: 16px;
+}
+.panelSelect {
+  display: none;
+}
+.box,
+.deskNav,
+.door,
+.spot,
+.cause {
+  box-shadow: var(--shade);
+}
+.btn:not(.profiles),
+.outline {
+  border-radius: 14px;
+}
+.desk .deskDetail {
+  min-width: 0;
+}
+.bank .spot {
+  overflow: hidden;
+}
+#profiles button:focus-visible {
+  outline-offset: 2px;
+}
+@media (max-width: 760px) {
+  .deskNav,
+  .deskNav:has([data-a="panel:certificates"]) {
+    display: none;
+  }
+  .panelSelect {
+    display: grid;
+    color: var(--muted);
+  }
+  .panelSelect select {
+    font-size: 16px;
+    background: white;
+    font-weight: 700;
+    color: var(--ink);
+  }
+  .desk {
+    gap: 16px;
+  }
+  .communityBanner {
+    padding: 20px;
+    border-radius: 20px;
+  }
+  .communityBanner > div {
+    max-width: 100%;
+  }
+  .communityBanner .hills {
+    width: 41%;
+    max-height: 65px;
+  }
+  .communityBanner p {
+    font-size: 15px;
+  }
+  .communityBanner h1,
+  .center .communityBanner h1,
+  .desk .communityBanner h1 {
+    font-size: clamp(28px, 7.8vw, 36px);
+  }
+  .communityBanner .eyebrow {
+    letter-spacing: 0.07em;
+  }
+  [data-page="explore"] .communityBanner {
+    padding-bottom: 54px;
+  }
+  .communityBanner:has(button:not(.outline)) {
+    padding-bottom: 54px;
+  }
+  .orgActions button {
+    flex: 1 1 180px;
+  }
+  .routeJumps {
+    gap: 0;
+    padding: 5px 2px;
+    grid-template-columns: 1fr 1fr 1.1fr 1.6fr 1fr;
+  }
+  .jumpBtn {
+    font-size: clamp(10px, 3.1vw, 14px);
+    padding: 9px 0;
+  }
+  .jumpBtn svg {
+    width: 19px;
+    height: 19px;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .communityBanner .hills {
+    animation: rise 0.36s ease-out;
+  }
+  .deskDetail,
+  .pane,
+  .planPreview[open] > .stack {
+    animation: appear 0.22s ease-out;
   }
 }
