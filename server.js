@@ -1,3 +1,4 @@
+import { limit } from "./lib/limits.js";
 import { fileURLToPath } from "node:url";
 import { presentation } from "./lib/jury.js";
 import { randomBytes } from "node:crypto";
@@ -17,7 +18,8 @@ import {
   readEscrow,
 } from "./lib/project.js";
 
-if (existsSync(".env")) process.loadEnvFile(".env");
+const invited = Boolean(process.env.RENOVA_WORKER);
+if (!invited && existsSync(".env")) process.loadEnvFile(".env");
 function withCodes(p) {
   return {
     ...p,
@@ -30,7 +32,7 @@ function withCodes(p) {
     steps: p.steps.map((s, i) => ({ ...s, code: challenge(p, i) })),
   };
 }
-const port = Number(process.env.PORT || 4180);
+
 const assets = {
   "/panel.js": ["public/panel.js", "text/javascript; charset=utf-8"],
   "/donor.js": ["public/donor.js", "text/javascript; charset=utf-8"],
@@ -53,7 +55,7 @@ for (const font of ["bricolage-grotesque", "dm-sans"]) {
   ];
 }
 let busy = false;
-createServer(async (req, res) => {
+const app = createServer(async (req, res) => {
   const send = (code, data, content = "application/json") => {
     res.writeHead(code, {
       "Content-Type": content,
@@ -68,11 +70,56 @@ createServer(async (req, res) => {
     res.end(Buffer.isBuffer(data) ? data : JSON.stringify(data));
   };
   try {
+    if (invited && req.headers["x-renova-worker"] !== process.env.RENOVA_WORKER)
+      return send(403, {});
     const host = req.headers.host;
     if (!["localhost:" + port, "127.0.0.1:" + port].includes(host))
       return send(403, {});
     const url = new URL(req.url, "http://localhost");
     const path = url.pathname;
+    if (invited && req.method === "GET") {
+      if (path === "/") {
+        const page = readFileSync(
+          new URL("./public/index.html", import.meta.url),
+          "utf8",
+        )
+          .replace("<html ", "<html data-invited ")
+          .replace(
+            "<header>",
+            '<div style="background:#063d31;color:white;padding:12px;text-align:center">Jurado · Solo datos ficticios · Stellar Testnet <a style="color:white" href="/ejemplos">Archivos de ejemplo</a> <form style="display:inline" action="/salir" method="post"><button style="color:white;text-decoration:underline" type="submit">Salir</button></form></div><header>',
+          );
+        return send(200, Buffer.from(page), "text/html; charset=utf-8");
+      }
+      if (path === "/ejemplos")
+        return send(
+          200,
+          Buffer.from(
+            '<html lang="es"><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>Práctica</title><main style="font:18px/1.6 system-ui;margin:5%"><a href="/">Volver a Renova Ritmo</a><h1>Documentos ficticios</h1><p>Descarga estos archivos para acreditar tu organización. Evita datos reales.</p>' +
+              ["rut", "camara", "aval"]
+                .map(
+                  (x) =>
+                    '<p><a download href="/ejemplos/' +
+                    x +
+                    '.pdf">' +
+                    x.toUpperCase() +
+                    " (PDF)</a></p>",
+                )
+                .join("") +
+              "<p>Para la evidencia de un hito, usa una foto con el código de ese hito o una factura ficticia con concepto, monto y fecha. Activa Gemini solo con contenido de prueba.</p></main></html>",
+          ),
+          "text/html; charset=utf-8",
+        );
+      const sampleFile = path.match(/^\/ejemplos\/(rut|camara|aval)\.pdf$/);
+      if (sampleFile)
+        return send(
+          200,
+          readFileSync(
+            new URL("./demo/Ensayo-" + sampleFile[1] + ".pdf", import.meta.url),
+          ),
+          "application/pdf",
+        );
+    }
+
     if (req.method === "GET") {
       if (path === "/jurado" || path === "/jurado-rest") {
         const nonce = randomBytes(18).toString("base64");
@@ -126,6 +173,7 @@ createServer(async (req, res) => {
       if (path === "/check") {
         const p = projects.find((x) => x.key === url.searchParams.get("key"));
         check(p?.id, "Sin contrato.");
+        limit("check");
         const state = await readEscrow(p);
         return send(200, { state, match: verify(p, state) });
       }
@@ -172,6 +220,16 @@ createServer(async (req, res) => {
         chunks.push(part);
       }
       const data = JSON.parse(Buffer.concat(chunks));
+      if (invited) {
+        limit("write");
+        if (data.action === "create")
+          check(
+            projects.length < 3,
+            "Puedes crear hasta tres proyectos por invitación.",
+          );
+        if (data.practice === "on")
+          data.pin = readFileSync(".local/revision.txt", "utf8").trim();
+      }
       if (data.action === "create") return send(200, withCodes(register(data)));
       const p = projects.find((x) => x.key === data.key);
       check(p, "No se encontró el proyecto.");
@@ -203,6 +261,11 @@ createServer(async (req, res) => {
         : "No se pudo confirmar la operación. Consulta Stellar antes de repetirla.",
     });
   }
-}).listen(port, "127.0.0.1", () =>
-  console.log("Renova Ritmo · http://127.0.0.1:" + port),
-);
+});
+let port = Number(process.env.PORT || 4180);
+app.listen(port, "127.0.0.1", () => {
+  port = app.address().port;
+  if (invited) process.send(port);
+  else console.log("Renova Ritmo · http://127.0.0.1:" + port);
+});
+if (invited) process.on("disconnect", () => process.exit(0));

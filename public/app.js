@@ -242,8 +242,9 @@ const files = {
     "Carta de respaldo de una junta, escuela u otra entidad de tu comunidad.",
   ],
 };
-const localPin =
-  '<label>Clave local de Fundación<input name="pin" type="password" required autocomplete="off"></label><small>En el equipo de la demo, consulta .local/revision.txt dentro del proyecto.</small>';
+const localPin = document.documentElement.hasAttribute("data-invited")
+  ? '<label><input type="checkbox" name="practice" required> Asumo el rol de Fundación en mi espacio de prueba.</label>'
+  : '<label>Clave local de Fundación<input name="pin" type="password" required autocomplete="off"></label><small>En el equipo de la demo, consulta .local/revision.txt dentro del proyecto.</small>';
 function identityForm(create) {
   const org = create ? {} : p.org || { name: p.name };
   form(
@@ -300,7 +301,7 @@ function documents(admin = false) {
       .join("")}</section>`;
   const count = Object.keys(p.docs || {}).length;
   return `<section class="box stack paper"><div class="line wraprow"><h2>Documentos</h2>${badge(count + " de 3")}</div>
- <small>Solo para la revisión local. Usa archivos ficticios sin datos personales. PDF, JPG o PNG de hasta 2 MB por archivo.</small>
+ <small>Solo para revisión de la Fundación. Usa archivos ficticios sin datos personales. PDF, JPG o PNG de hasta 2 MB por archivo.</small>
  ${Object.entries(files)
    .map(([key, [title, help]]) => {
      const d = p.docs?.[key];
@@ -726,7 +727,8 @@ async function perform(action, b) {
         card(row) +
           '<label>Decisión<select name="decision" required><option value="">Selecciona</option><option value="Rechazado">Rechazar</option><option value="Autorizado">Autorizar</option></select></label>' +
           area("Motivo ficticio · mínimo 8 caracteres", "reason", "", 160) +
-          '<label>Clave local de Fundación<input required type="password" autocomplete="off" name="pin"></label><small>En el equipo del administrador, abre .local/revision.txt dentro del proyecto. La decisión no mueve fondos.</small>',
+          localPin +
+          "<small>La decisión no mueve fondos.</small>",
         "Registrar decisión",
       );
       break;
@@ -861,7 +863,7 @@ async function perform(action, b) {
       }
       modal(
         "Stellar Testnet",
-        "<p>Las campañas REST usan USDC y las anteriores usan XLM de Testnet. Cada unidad representa 10.000 COP de forma ilustrativa. No se mueve dinero real.</p><p>Este prototipo local permite alternar entre donante, organización y fundación. Las cuentas de demostración se firman en este servidor local. Trustless Work usa dos firmas distintas para aprobar y pagar.</p>",
+        "<p>Las campañas REST usan USDC y las anteriores usan XLM de Testnet. Cada unidad representa 10.000 COP de forma ilustrativa. No se mueve dinero real.</p><p>Este prototipo permite alternar entre donante, organización y fundación. Las cuentas de demostración se firman en este servidor de prueba. Trustless Work usa dos firmas distintas para aprobar y pagar.</p>",
       );
       break;
     case "projects":
@@ -924,7 +926,7 @@ async function perform(action, b) {
       form(
         files[k][0],
         action,
-        `<p>${files[k][1]}</p><label>Selecciona un archivo<input required type="file" name="file" accept=".pdf,.jpg,.jpeg,.png"></label><small>Demo local · Solo documentos ficticios sin información personal. Hasta 2 MB. No se envían a Stellar ni a servicios de IA.</small>`,
+        `<p>${files[k][1]}</p><label>Selecciona un archivo<input required type="file" name="file" accept=".pdf,.jpg,.jpeg,.png"></label><small>Demo · Solo documentos ficticios sin información personal. Hasta 2 MB. No se envían a Stellar ni a servicios de IA.</small>`,
         p.docs?.[k] ? "Reemplazar archivo" : "Guardar documento",
       );
       break;
@@ -932,7 +934,7 @@ async function perform(action, b) {
       form(
         "Solicitar el Sello Renova",
         action,
-        "<p>Enviarás tu perfil, plan, tres prácticas y documentos para revisión local. Mientras la fundación decide, quedarán bloqueados para edición.</p>",
+        "<p>Enviarás tu perfil, plan, tres prácticas y documentos para revisión de la Fundación. Mientras la fundación decide, quedarán bloqueados para edición.</p>",
         "Enviar a la fundación",
       );
       break;
@@ -941,7 +943,7 @@ async function perform(action, b) {
         "Publicar campaña",
         "launch",
         outlinePlan() +
-          "<p>Se creará un contrato en Stellar Testnet con estos montos. Los documentos permanecen en el servidor local.</p>",
+          "<p>Se creará un contrato en Stellar Testnet con estos montos. Los documentos permanecen en el servidor de prueba.</p>",
         "Publicar en Stellar Testnet",
       );
       break;
@@ -1294,7 +1296,13 @@ dialog.addEventListener("submit", (e) => {
       const res = await fetch("/api", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ action, key: p.key, pin: d.pin, slot: id }),
+        body: JSON.stringify({
+          action,
+          key: p.key,
+          pin: d.pin,
+          practice: d.practice,
+          slot: id,
+        }),
       });
       if (!res.ok) throw Error((await res.json()).error);
       const a = document.createElement("a");
@@ -1315,7 +1323,7 @@ dialog.addEventListener("submit", (e) => {
         reader.readAsDataURL(d.file);
       });
       await post({ action, file, slot: id });
-      notice("Documento recibido en este equipo.");
+      notice("Documento recibido en el servidor de prueba.");
       return;
     }
     if (["requestSeal", "seal", "returnSeal"].includes(action)) {
@@ -1483,7 +1491,7 @@ init().catch((e) => (main.textContent = e.message));
 function journey() {
   return `<div class="hint stack"><b>1 · Prepara tu proyecto</b><p>En Mi proyecto, define la meta y reparte el presupuesto entre entregables. Completa los tres módulos. Reciclando Sonrisas concede el sello en la app de prueba.</p>
 <b>2 · Publica y recibe aportes</b><p>Al publicar una campaña nueva, Trustless Work crea un contrato en Stellar con el monto de cada hito. Los aportes de prueba quedan en custodia.</p>
-<b>3 · Demuestra la entrega</b><p>Sube el soporte en Hitos y evidencias. El archivo queda en este equipo. Stellar registra su huella para detectar cambios. La fundación revisa si cumple.</p>
+<b>3 · Demuestra la entrega</b><p>Sube el soporte en Hitos y evidencias. El archivo queda en el servidor de prueba. Stellar registra su huella para detectar cambios. La fundación revisa si cumple.</p>
 <b>4 · Libera cada pago</b><p>En las nuevas campañas, la fundación aprueba y tesorería firma por separado. Alcanzar la meta no paga automáticamente. Consulta cada transacción en Movimientos.</p><b>¿Qué acredita Stellar?</b><p>Permite rastrear las operaciones de las cuentas. Esta demo usa perfiles ficticios y origen declarado. No verifica identidades reales.</p></div>`;
 }
 const planKey = () => "plan-" + p.key;
