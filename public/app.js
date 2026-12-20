@@ -387,7 +387,7 @@ function office() {
 function route() {
   if (showcase)
     return `<section class="center school"><div class="eyebrow">Organización · Expediente de prueba</div><h1>${esc(p.name)}</h1><div class="box stack">${badge("Sello Renova otorgado")}${bio()}${outlinePlan()}${btn("jury", "Probar el recorrido")}${btn("manage", "Explorar entregas y pagos", "outline")}</div>${classroom()}${documents(true)}</section>`;
-  const top = `<div class="line wraprow"><div class="eyebrow">${icon("sprout")} Organización</div>${btn("new", icon("plus") + "Crear perfil", "outline")}</div>${workspace && p?.org ? office().nav() : ""}`;
+  const top = `<div class="line wraprow"><div class="eyebrow">${icon("sprout")} Organización</div>${btn("new", icon("plus") + "Crear perfil", "outline")}</div>`;
   if (!p)
     return `<section class="center">${top}${heading("Tu camino en Renova", "Crea el perfil de tu organización para preparar tu primer proyecto.")}</section>`;
   if (p.id)
@@ -576,7 +576,7 @@ function dashboardSummary({ sections, tasks, raised, paid, held, review }) {
   ];
   const active = sections.campaigns.filter((r) => r.status === "En recaudo");
   return `<div class="stats">${stats.map(([label, value, hint, symbol, area]) => btn("panel:" + area, `<span>${icon(symbol)} ${label}</span><strong>${cop(value)}</strong><span>${hint}</span>`, "metric")).join("")}</div>
- <div class="deskGrid"><section class="box stack"><div class="line"><h2>Por atender</h2>${badge(tasks.length === 1 ? "1 pendiente" : tasks.length + " pendientes", "warm")}</div>
+ <div class="deskGrid"><section class="box stack" id="queue"><div class="line"><h2>Por atender</h2>${badge(tasks.length === 1 ? "1 pendiente" : tasks.length + " pendientes", "warm")}</div>
  ${tasks.map((r) => panelRow(r, true)).join("") || "<p>Estás al día. Aquí aparecerán las próximas revisiones y firmas.</p>"}
  </section><section class="box stack"><div class="line"><h2>Campañas</h2>${btn("panel:campaigns", "Ver todas", "text mini")}</div>
  <small>${active.length} en recaudo · ${sections.campaigns.length} publicadas</small>
@@ -746,45 +746,139 @@ function proofInfo(s) {
   return `<p class="hint">${esc(s.summary)}</p><small>Huella SHA-256 del archivo</small><code>${s.digest}</code>
  <div class="line wraprow"><a href="${proofUrl(s.digest)}" download>Descargar archivo</a>${btn("compare", "Comprobar archivo", "text")}</div>`;
 }
-function render() {
-  document.body.dataset.page = page;
-  $(".tools .sq").hidden = [
-    "home",
-    "explore",
-    "campaign",
-    "impact",
-    "foundation",
-  ].includes(page);
-  $(".profiles").innerHTML =
-    icon("users-round") +
-    (page === "home" ? "Elegir perfil" : "Cambiar perfil");
-  $(".guide").hidden = page === "home";
-  $("nav").innerHTML = [
-    ["home", "Inicio"],
-    ["route", "manage", ...orgViews].includes(page)
-      ? ["route", "Mi proyecto"]
-      : page === "foundation"
-        ? ["foundation", "Panel"]
-        : ["explore", "Proyectos"],
-    ...(["campaign", "impact", "explore"].includes(page)
-      ? [["impact", "Mi impacto"]]
-      : []),
-    ...(page === "home" ? [["jury", "Demo jurado"]] : []),
-    ["tour:0", "Cómo funciona"],
-  ]
-    .map(([a, t]) =>
+const rolesUI = {
+  route: {
+    title: "Organización",
+    symbol: "sprout",
+    detail: "Preparar proyectos y rendir cuentas",
+  },
+  explore: {
+    title: "Donante",
+    symbol: "heart",
+    detail: "Apoyar una causa y seguir su impacto",
+  },
+  foundation: {
+    title: "Fundación",
+    symbol: "landmark",
+    detail: "Revisar solicitudes, entregas y pagos",
+  },
+};
+let orgSelection;
+function roleOf(view) {
+  if (view === "home" || view === "foundation") return view;
+  return ["impact", "campaign", "explore"].includes(view) ? "explore" : "route";
+}
+function chooseRole() {
+  const current = roleOf(page);
+  modal(
+    "Cambiar de perfil",
+    '<div class="roleMenu">' +
+      Object.entries(rolesUI)
+        .map(([key, r]) =>
+          btn(
+            "switch:" + key,
+            `<span class="token">${icon(r.symbol)}</span><span><b>${r.title}</b><small>${r.detail}</small></span>${icon(current === key ? "check" : "chevron-right")}`,
+            "rolePick",
+            current === key ? 'aria-current="true"' : "",
+          ),
+        )
+        .join("") +
+      "</div>" +
+      btn("home", icon("house") + " Volver al inicio", "text"),
+  );
+}
+async function switchRole(key) {
+  if (!Object.hasOwn(rolesUI, key)) return;
+  const previous = p?.key;
+  projects = (await api("/api")).projects;
+  const active = projects.find((x) => x.key === previous);
+  if (key === "route")
+    p =
+      projects.find((x) => x.key === orgSelection) ||
+      active ||
+      projects.find((x) => x.org) ||
+      projects[0];
+  else p = active || projects[0];
+  if (key === "explore")
+    Object.assign(filters, { line: "", status: "", query: "" });
+  goto(key);
+}
+function headerNav() {
+  const role = roleOf(page),
+    identity = rolesUI[role];
+  document.body.dataset.role = role;
+  if (role === "route" && p) orgSelection = p.key;
+  const picker = $(".profiles");
+  picker.innerHTML = identity
+    ? icon(identity.symbol) + identity.title + icon("chevron-down")
+    : icon("users-round") + "Elegir perfil";
+  picker.setAttribute(
+    "aria-label",
+    identity ? "Cambiar perfil · " + identity.title : "Elegir perfil",
+  );
+  const projectsBtn = $(".tools [data-a=projects]");
+  projectsBtn.hidden = role !== "route" || projects.length < 2;
+  const nav =
+    role === "home"
+      ? [
+          ["home", "Inicio"],
+          ["explore", "Proyectos"],
+          ["jury", "Demo jurado"],
+        ]
+      : role === "explore"
+        ? [
+            ["explore", "Proyectos"],
+            ["impact", "Mi impacto"],
+          ]
+        : role === "foundation"
+          ? [
+              ["foundation", "Panel"],
+              ["toQueue", "Por atender"],
+            ]
+          : workspace && p?.org
+            ? [
+                ["route", "Mi proyecto"],
+                ["portfolio", "Portafolio"],
+                ["bank", "Proyectos"],
+                ["finance", "Finanzas"],
+              ]
+            : [["route", "Mi proyecto"]];
+  const current =
+    { campaign: "explore", manage: "route", proposal: "bank" }[page] || page;
+  $("nav").innerHTML = nav
+    .map(([key, label]) =>
       btn(
-        a,
-        t,
-        page === a ||
-          (a === "explore" && page === "campaign") ||
-          (a === "route" && page === "manage")
-          ? "active"
-          : "",
-        page === a ? 'aria-current="page"' : "",
+        key,
+        label,
+        current === key ? "active" : "",
+        current === key ? 'aria-current="page"' : "",
       ),
     )
     .join("");
+  $(".guide").innerHTML = icon("circle-help");
+  $(".guide").title = "Cómo funciona";
+  $(".guide").setAttribute("aria-label", "Cómo funciona");
+  document.title =
+    (nav.find(([key]) => current === key)?.[1] || "Renova Ritmo") +
+    " · " +
+    (identity ? identity.title + " · " : "") +
+    "Renova Ritmo";
+}
+function scrollTarget(id) {
+  const node = document.getElementById(id);
+  if (!node) return;
+  node.setAttribute("tabindex", "-1");
+  node.focus({ preventScroll: true });
+  node.scrollIntoView({
+    block: "start",
+    behavior: matchMedia("(prefers-reduced-motion: reduce)").matches
+      ? "instant"
+      : "smooth",
+  });
+}
+function render() {
+  document.body.dataset.page = page;
+  headerNav();
   if (orgViews.includes(page)) {
     main.innerHTML = office().render();
     return;
@@ -893,15 +987,22 @@ async function perform(action, b) {
       dialog.close();
       break;
     case "profiles":
+      if (page !== "home") {
+        chooseRole();
+        break;
+      }
       dialog.close();
-      if (page !== "home") goto("home");
-      $("#profiles").scrollIntoView({
-        behavior: matchMedia("(prefers-reduced-motion: reduce)").matches
-          ? "instant"
-          : "smooth",
-        block: "center",
-      });
-      $("#profiles button").focus({ preventScroll: true });
+      scrollTarget("profiles");
+      break;
+    case "switch":
+      await switchRole(k);
+      break;
+    case "toQueue":
+      if (location.hash !== "#foundation") goto("foundation");
+      scrollTarget("queue");
+      break;
+    case "jump":
+      scrollTarget(k);
       break;
     case "filter":
       filters.line = categories[i - 1] || "";
@@ -2044,7 +2145,7 @@ const overview = [
   [
     "users-round",
     "Prueba las tres experiencias",
-    "Elige un perfil para comenzar. Con Cambiar perfil puedes volver al inicio sin perder tu proyecto. Usamos datos ficticios y fondos de prueba.",
+    "Elige un perfil para comenzar. Toca el nombre de tu perfil para cambiar de rol. El logo te lleva al inicio. Usamos datos ficticios y fondos de prueba.",
   ],
 ];
 const organizer = [
@@ -2056,12 +2157,12 @@ const organizer = [
   [
     "graduation-cap",
     "Prepara tu campaña",
-    "Completa las prácticas de tu proyecto, sube los tres documentos y solicita el sello. Reciclando Sonrisas revisa tu formación y concede el Sello Renova.",
+    "Haz el diagnóstico y practica con tu presupuesto. Mide tu aprendizaje, carga los tres documentos y solicita el sello a la Fundación.",
   ],
   [
     "clipboard-list",
     "Demuestra cada entrega",
-    "Publica la campaña con el sello. En Gestionar campaña y evidencias, abre el hito financiado y sube un soporte sin datos personales.",
+    "Con el sello, publica y sube un soporte por hito. Registra los resultados de la comunidad y consulta el dinero recibido en Finanzas.",
   ],
 ];
 const donor = [
@@ -2078,10 +2179,38 @@ const donor = [
   [
     "receipt",
     "Sigue el dinero",
-    "En Mi impacto, selecciona tu perfil para consultar aportes, solicitudes y comprobantes. En Hitos y evidencias puedes consultar las entregas y verificar cada pago en Stellar.",
+    "En Mi impacto, consulta tus aportes, el comprobante y los resultados validados. Abre una entrega para verificar el pago en Stellar.",
   ],
 ];
 const guides = {
+  portfolio: [
+    [
+      "book-open",
+      "Presenta a tu colectivo",
+      "Actualiza tu historia, logo y aliados. Descarga el portafolio para compartir los logros validados.",
+    ],
+  ],
+  bank: [
+    [
+      "folder-open",
+      "Prepara una convocatoria",
+      "Usa Nuevo proyecto para crear un borrador con el mismo perfil. Abre la ficha para añadir objetivos, fechas y costos.",
+    ],
+  ],
+  proposal: [
+    [
+      "clipboard-list",
+      "Completa la ficha",
+      "Describe la propuesta, asigna fechas y distribuye cada presupuesto entre cantidades y precios. Guarda el borrador o descarga la ficha.",
+    ],
+  ],
+  finance: [
+    [
+      "chart-column",
+      "Consulta el disponible",
+      "Del neto que ya recibió tu organización se restan los gastos activos. Registra cada gasto con el hito pagado que le corresponde.",
+    ],
+  ],
   route: organizer,
   manage: organizer,
   campaign: donor,
@@ -2101,19 +2230,20 @@ const guides = {
     [
       "file-check-2",
       "Examina cada evidencia",
-      "Comprueba el archivo y el semáforo. Pide correcciones o aprueba. En las campañas Trustless Work, tesorería firma el pago por separado.",
+      "Comprueba el soporte y el semáforo. Decide si requiere correcciones. Tesorería firma cada pago por separado. En Impacto revisa los resultados.",
     ],
   ],
 };
 function tour(i) {
-  const guide = guides[page] || overview;
+  const guide =
+    guides[page] || (orgViews.includes(page) ? organizer : overview);
   const [symbol, title, text] = guide[i];
   modal(
     (page === "home"
       ? "Conoce Renova"
       : page === "foundation"
         ? "Fundación"
-        : guide === organizer
+        : roleOf(page) === "route"
           ? "Organización"
           : "Donantes") +
       " · " +
@@ -2149,21 +2279,21 @@ function home() {
       "route",
       "sprout",
       "Tengo una organización",
-      "Aprende a formular tu proyecto y consigue apoyo para hacerlo realidad.",
+      "Prepara tu proyecto, aprende y consigue apoyo.",
       "Comenzar",
     ],
     [
       "explore",
       "heart",
       "Quiero donar",
-      "Descubre proyectos del Atlántico y sigue el destino de tu aporte.",
+      "Elige una causa y sigue el destino de tu aporte.",
       "Explorar proyectos",
     ],
     [
       "foundation",
       "landmark",
-      "Soy de la fundación",
-      "Acompaña a los colectivos, revisa evidencias y autoriza pagos.",
+      "Soy Fundación",
+      "Acompaña a los colectivos y revisa cada entrega.",
       "Ir al panel",
     ],
   ];
@@ -2172,7 +2302,7 @@ function home() {
  <div class="copy">
  <div class="eyebrow">${icon("leaf")} Renova Ritmo</div>
  <h1>Hagamos crecer<br>las ideas de tu<br><em>comunidad<svg viewBox="0 0 360 20" preserveAspectRatio="none" aria-hidden="true"><path d="M4 16Q150 -4 354 10" stroke-width="7"/></svg></em></h1>
- <p>Con Reciclando Sonrisas, las comunidades del Atlántico aprenden, consiguen apoyo y hacen realidad sus proyectos ambientales.</p>
+ <p>Aprende, consigue apoyo y transforma tu barrio con Reciclando Sonrisas en el Atlántico.</p>
  ${showcase ? `<p class="siteActions"><a class="btn" href="./recorrido.html">Probar el recorrido ${icon("arrow-right")}</a>${btn("profiles", "Explorar perfiles", "outline")}</p>` : btn("tour:0", icon("circle-play") + "Cómo funciona Renova", "watch")}
  </div>
  <div class="portrait"><img src="./equipo.webp" alt="Equipo de Reciclando Sonrisas reunido al aire libre" fetchpriority="high">
@@ -2183,7 +2313,7 @@ function home() {
  </section>
  <section id="profiles" class="wrap">
  <h2>¿Qué quieres hacer hoy?</h2>
- <div class="doors">${paths.map(([a, n, t, d, l]) => btn(a, `<span class="token">${icon(n)}</span><strong>${t}</strong><span>${d}</span><b>${l}${icon("arrow-right")}</b>`, "door")).join("")}</div>
+ <div class="doors">${paths.map(([a, n, t, d, l]) => btn("switch:" + a, `<span class="token">${icon(n)}</span><strong>${t}</strong><span>${d}</span><b>${l}${icon("arrow-right")}</b>`, "door")).join("")}</div>
  </section>`;
 }
 const filters = { line: "", status: "", query: "" };

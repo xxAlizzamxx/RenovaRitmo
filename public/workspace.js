@@ -38,26 +38,6 @@ export function workspace({
     v
       ? `<section class="orgSection"><h3>${title}</h3><p>${text(v)}</p></section>`
       : "";
-  const nav = () =>
-    '<div class="orgLinks">' +
-    [
-      ["route", "Mi proyecto", "route"],
-      ["portfolio", "Portafolio", "book-open"],
-      ["bank", "Banco de proyectos", "folder-open"],
-      ["finance", "Finanzas", "chart-column"],
-    ]
-      .map(([key, label, symbol]) =>
-        btn(
-          key,
-          icon(symbol) + label,
-          "orgTab",
-          page === key || (page === "proposal" && key === "bank")
-            ? 'aria-current="page"'
-            : "",
-        ),
-      )
-      .join("") +
-    "</div>";
   const tools = (content) => '<div class="orgTools">' + content + "</div>";
   const print = () =>
     btn("saveDocument", icon("download") + " Descargar HTML", "outline") +
@@ -279,7 +259,6 @@ export function workspace({
   function render() {
     return (
       '<section class="orgSpace stack">' +
-      nav() +
       { portfolio, bank, proposal, finance }[page]() +
       "</section>"
     );
@@ -489,5 +468,5 @@ export function workspace({
     );
     return true;
   }
-  return { render, nav, act, submit };
+  return { render, act, submit };
 }
