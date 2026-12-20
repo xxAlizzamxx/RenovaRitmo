@@ -16,7 +16,8 @@
     "verify:legacy": "node scripts/audit.js",
     "testnet": "node scripts/testnet.js",
     "verify:flow": "node scripts/verify-flow.js",
-    "jurado": "node scripts/jurado.js"
+    "jurado": "node scripts/jurado.js",
+    "verify:gemini": "node --env-file=.env scripts/check-gemini.js"
   },
   "dependencies": {
     "@fontsource-variable/bricolage-grotesque": "^5.3.2",
