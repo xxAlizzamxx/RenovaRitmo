@@ -1,0 +1,202 @@
+// Explicit opt-in only. Never use the running demo's database or accounts.
+import assert from "node:assert/strict";
+import { spawn } from "node:child_process";
+import { createHash } from "node:crypto";
+import { mkdirSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs";
+import { resolve } from "node:path";
+import { once } from "node:events";
+import { rpc, xdr, Keypair } from "@stellar/stellar-sdk";
+
+mkdirSync(".local", { recursive: true });
+const dir = mkdtempSync(".local/ensayo-");
+console.log("Testnet · instancia aislada", dir);
+const port = 4286,
+  origin = "http://127.0.0.1:" + port;
+const child = spawn(process.execPath, [resolve("server.js")], {
+  cwd: dir,
+  env: { ...process.env, PORT: String(port), GEMINI_API_KEY: "" },
+  windowsHide: true,
+  stdio: ["ignore", "pipe", "inherit"],
+});
+const rpcServer = new rpc.Server("https://soroban-testnet.stellar.org", {
+  timeout: 25000,
+});
+async function balances(...addresses) {
+  const keys = addresses.map((a) =>
+    xdr.LedgerKey.account(
+      new xdr.LedgerKeyAccount({
+        accountId: Keypair.fromPublicKey(a).xdrAccountId(),
+      }),
+    ),
+  );
+  const { entries } = await rpcServer.getLedgerEntries(...keys);
+  return keys.map((k) =>
+    BigInt(
+      entries
+        .find((e) => e.key.toXDR("hex") === k.toXDR("hex"))
+        .val.account()
+        .balance()
+        .toString(),
+    ),
+  );
+}
+let p;
+async function post(action, data = {}, blocked) {
+  const res = await fetch(origin + "/api", {
+    method: "POST",
+    headers: { origin, "Content-Type": "application/json" },
+    body: JSON.stringify({ key: p?.key, action, ...data }),
+  });
+  const value = await res.json();
+  if (blocked) {
+    assert.equal(res.status, 400);
+    assert.match(value.error, blocked);
+    console.log("Bloqueo correcto", value.error);
+    return;
+  }
+  assert.ok(res.ok, action + " · " + value.error);
+  p = value;
+  if (p.log[0]?.hash) console.log(action, p.log[0].hash);
+}
+async function check(raised, paid) {
+  const res = await fetch(origin + "/check?key=" + p.key);
+  const { match, state, error } = await res.json();
+  assert.ok(match, error || "El contrato difiere de la aplicación");
+  assert.equal(state.raised, raised);
+  assert.equal(state.paid, paid);
+  console.log("Verificado en Stellar · custodia XLM", (raised - paid) / 10000);
+  return state;
+}
+const sha = (bytes) => createHash("sha256").update(bytes).digest("hex");
+try {
+  const [start] = await once(child.stdout, "data", {
+    signal: AbortSignal.timeout(12000),
+  });
+  assert.ok(start.toString().includes(origin));
+  const pin = readFileSync(dir + "/.local/revision.txt", "utf8").trim();
+  const { sample, projects } = await (await fetch(origin + "/api")).json();
+  assert.equal(projects.length, 0);
+  await post("create", {
+    name: "EcoRitmo · Ensayo Testnet",
+    town: "Barranquilla",
+    line: "Economía circular",
+    mission: "Reciclar al ritmo de los tambores del barrio.",
+    experience: "Jornadas de reciclaje comunitario.",
+  });
+  for (const slot of ["rut", "camara", "aval"])
+    await post("document", {
+      slot,
+      file: readFileSync("demo/Ensayo-" + slot + ".pdf", "base64"),
+    });
+  await post("plan", sample);
+  await post("lesson", {
+    id: 0,
+    audience: "Familias",
+    message:
+      "Ayúdanos a comprar dos tambores y un parlante para nuestra jornada.",
+  });
+  await post("lesson", {
+    id: 1,
+    step: 1,
+    proof: "Factura y acta de entrega del parlante.",
+  });
+  await post("lesson", {
+    id: 2,
+    balance: 500000,
+    record: "Registrar el gasto y archivar la factura.",
+  });
+  await post("requestSeal");
+  await post("seal", { pin, checked: "on" });
+  await post("publish");
+  assert.equal(p.provider, "trustless-work-v1");
+  assert.notEqual(p.approver, p.releaseSigner);
+  console.log("Contrato", p.id);
+  await check(0, 0);
+  const code = "DEMO-101";
+  await post("screen", {
+    amount: sample.goal,
+    profile: "Luna · Persona",
+    code,
+    origin: "Ahorros",
+    declared: "on",
+  });
+  const { id: request, status } = p.requests[0];
+  assert.equal(status, "Pendiente");
+  await post("donate", { request, code }, /autorizada/);
+  await post("decide", {
+    request,
+    pin,
+    decision: "Autorizado",
+    reason: "Origen ficticio verificado en el ensayo de Testnet.",
+  });
+  await post("donate", { request, code });
+  assert.equal(p.requests[0].hash, p.log[0].hash);
+  await post("donate", { request, code }, /autorizada/);
+  await check(sample.goal, 0);
+  let paid = 0;
+  for (const index of [1, 0, 2]) {
+    const h = p.steps[index];
+    const date = new Date(Date.now() - 18000000).toISOString().slice(0, 10);
+    const proof = Buffer.from(
+      [
+        "Ensayo sin valor comercial",
+        date,
+        h.title,
+        h.deliverable,
+        h.code,
+        "Total COP " + h.amount,
+      ].join("\n"),
+    );
+    const digest = sha(proof),
+      args = { index, digest };
+    const submission = {
+      index,
+      summary: h.deliverable,
+      file: proof.toString("base64"),
+      kind: "invoice",
+      consent: false,
+    };
+    await post("submit", submission);
+    assert.equal(p.steps[index].digest, digest);
+    assert.equal(
+      sha(
+        Buffer.from(
+          await (await fetch(origin + "/proof/" + digest)).arrayBuffer(),
+        ),
+      ),
+      digest,
+    );
+    assert.equal((await check(sample.goal, paid)).steps[index].digest, digest);
+    if (index === 1)
+      await post("submit", { ...submission, index: 0 }, /duplicada/);
+    await post("release", args, /Aprueba/);
+    await post("approve", args);
+    const state = await check(sample.goal, paid);
+    assert.ok(state.steps[index].approved && !state.steps[index].released);
+    const accounts = [p.receiver, p.feeAddress];
+    const [before, feeBefore] = await balances(...accounts);
+    await post("release", args);
+    paid += h.amount;
+    const after = await check(sample.goal, paid);
+    assert.ok(after.steps[index].released);
+    const [net, fee] = await balances(...accounts);
+    assert.equal(net - before, BigInt(h.amount) * 997n);
+    assert.equal(fee - feeBefore, BigInt(h.amount) * 3n);
+    console.log(
+      "Hito",
+      index + 1,
+      "neto",
+      Number(net - before) / 1e7,
+      "comisión",
+      Number(fee - feeBefore) / 1e7,
+    );
+    await post("release", args, /disponible/);
+  }
+  assert.equal(paid, sample.goal);
+  const report = await fetch(origin + "/report?key=" + p.key);
+  assert.ok(report.ok);
+  writeFileSync(dir + "/informe.html", await report.text());
+  console.log("Ensayo completo", dir);
+} finally {
+  child.kill();
+}
