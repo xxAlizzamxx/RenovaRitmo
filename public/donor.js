@@ -75,3 +75,29 @@ export function payout(gross) {
     grossForNet: Math.ceil(grossStroops / 997),
   };
 }
+
+// Las unidades forman parte de cada indicador. No sumar versiones del mismo informe.
+export const indicators = {
+  people: ["Personas beneficiadas", "personas", "users-round"],
+  events: ["Jornadas realizadas", "jornadas", "calendar-days"],
+  waste: ["Residuos recuperados", "kg", "recycle"],
+  trees: ["Árboles sembrados", "árboles", "sprout"],
+  land: ["Área restaurada", "m²", "leaf"],
+  trained: ["Personas formadas", "personas", "graduation-cap"],
+};
+export const validatedImpact = (x) =>
+  x.results?.findLast((r) => r.status === "Validado");
+
+export function impactTotals(projects) {
+  const totals = {};
+  let campaigns = 0;
+  for (const x of projects) {
+    const report = validatedImpact(x);
+    if (!report) continue;
+    campaigns++;
+    for (const [key, value] of Object.entries(report.values))
+      totals[key] = (totals[key] || 0) + Math.round(value * 100);
+  }
+  for (const key of Object.keys(totals)) totals[key] /= 100;
+  return { campaigns, totals };
+}

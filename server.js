@@ -4,6 +4,7 @@ import { presentation } from "./lib/jury.js";
 import { randomBytes } from "node:crypto";
 import { configured } from "./lib/gemini.js";
 import { school, schoolActions, register, download } from "./lib/school.js";
+import { impactAction, impactFile } from "./lib/impact.js";
 import { gate } from "./lib/gate.js";
 import { report } from "./public/report.js";
 import { createServer } from "node:http";
@@ -245,6 +246,16 @@ const app = createServer(async (req, res) => {
         );
         return send(200, file, "application/octet-stream");
       }
+      if (data.action === "resultFile") {
+        const { file, ext } = impactFile(p, data);
+        res.setHeader(
+          "Content-Disposition",
+          'attachment; filename="impacto.' + ext + '"',
+        );
+        return send(200, file, "application/octet-stream");
+      }
+      if (["setGoals", "sendResults", "reviewResults"].includes(data.action))
+        return send(200, withCodes(impactAction(p, data)));
       if (schoolActions.includes(data.action))
         return send(200, withCodes(await school(p, data)));
       if (

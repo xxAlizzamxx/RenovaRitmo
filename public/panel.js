@@ -11,6 +11,7 @@ export function portfolio(projects, now = Date.now()) {
     campaigns: [],
     gifts: [],
     certificates: [],
+    results: [],
     proofs: [],
     payments: [],
   };
@@ -55,6 +56,16 @@ export function portfolio(projects, now = Date.now()) {
       x.title,
       x.name,
     );
+    const last = x.results?.at(-1);
+    if (last)
+      add(
+        "results",
+        last.status,
+        x.title,
+        last,
+        last.status === "Pendiente" ? "Validar impacto" : "",
+        last.id,
+      );
     const deposits = new Set();
     x.log.forEach((event, i) => {
       if (!event.donation) return;
