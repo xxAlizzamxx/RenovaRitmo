@@ -19,7 +19,9 @@
     "jurado": "node scripts/jurado.js",
     "verify:gemini": "node --env-file=.env scripts/check-gemini.js",
     "demo:gemini": "node --env-file=.env scripts/ai-demo.js",
-    "testnet:rest": "node scripts/testnet.js --rest"
+    "testnet:rest": "node scripts/testnet.js --rest",
+    "video": "node scripts/video.js",
+    "verify:rest": "node scripts/verify-flow.js --rest"
   },
   "dependencies": {
     "@fontsource-variable/bricolage-grotesque": "^5.3.2",

@@ -159,7 +159,7 @@ function board(n, data) {
       "</div>"
     );
   if (!phase)
-    return `<div class="flag">${{ yellow: "Revisión manual", red: "Inconsistente", green: "Coherente" }[h.level]} · Lectura local</div><h2>${items[index]}</h2><p>${h.code}</p><details><summary>Ver soporte ficticio</summary><pre id="fixture"></pre></details><small>Huella del soporte en Stellar</small><code>${h.digest}</code><div class="links">${links}</div>`;
+    return `<div class="flag">${{ yellow: "Revisión manual", red: "Inconsistente", green: "Coherente" }[h.level]} · Lectura local</div><h2>${items[index]}</h2><p>${h.code}</p><details><summary>¿Cómo se prueba con una foto?</summary><p>Escribe este código a mano y fotografía el papel junto al objeto. Con permiso, Gemini revisa ambos. En este ensayo usamos un documento de texto.</p></details><details><summary>Ver soporte ficticio</summary><pre id="fixture"></pre></details><small>Huella del soporte en Stellar</small><code>${h.digest}</code><div class="links">${links}</div>`;
   return (
     pool +
     row("Hito " + (index + 1), items[index]) +

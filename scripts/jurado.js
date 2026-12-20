@@ -1,3 +1,6 @@
+import { existsSync } from "node:fs";
+import { restEnabled } from "../lib/relay.js";
+if (existsSync(".env")) process.loadEnvFile(".env");
 import { fork } from "node:child_process";
 import { createServer } from "node:http";
 import { presentation } from "../lib/jury.js";
@@ -34,7 +37,11 @@ createServer((req, res) => {
   if (req.headers.host !== "127.0.0.1:4287") return reply(403, {});
   if (req.method === "GET") {
     if (req.url === "/")
-      return reply(200, presentation(true), "text/html; charset=utf-8");
+      return reply(
+        200,
+        presentation(true, "", restEnabled()),
+        "text/html; charset=utf-8",
+      );
     if (req.url === "/estado") return reply(200, state);
   }
   if (

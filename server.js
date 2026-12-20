@@ -74,7 +74,7 @@ createServer(async (req, res) => {
     const url = new URL(req.url, "http://localhost");
     const path = url.pathname;
     if (req.method === "GET") {
-      if (path === "/jurado") {
+      if (path === "/jurado" || path === "/jurado-rest") {
         const nonce = randomBytes(18).toString("base64");
         res.writeHead(200, {
           "Content-Type": "text/html; charset=utf-8",
@@ -84,7 +84,17 @@ createServer(async (req, res) => {
             nonce +
             "'; base-uri 'none'",
         });
-        return res.end(presentation(false, nonce));
+        return res.end(
+          presentation(
+            false,
+            nonce,
+            path === "/jurado-rest" ||
+              Boolean(
+                process.env.TRUSTLESS_WORK_API_KEY?.trim() &&
+                process.env.TRUSTLESS_WORK_REST !== "off",
+              ),
+          ),
+        );
       }
       if (Object.hasOwn(assets, path)) {
         const [file, type] = assets[path];

@@ -10,8 +10,13 @@ import {
 } from "@stellar/stellar-sdk";
 import { server } from "../lib/stellar.js";
 import { manifest, status } from "../lib/trustless.js";
-const receipt = JSON.parse(readFileSync("demo/ensayo-completo.json"));
+import { factory } from "../lib/relay.js";
+const rest = process.argv.includes("--rest");
+const receipt = JSON.parse(
+  readFileSync(rest ? "demo/ensayo-rest.json" : "demo/ensayo-completo.json"),
+);
 const state = await status(receipt.id);
+assert.equal(state.asset, rest ? "USDC" : "XLM");
 const { approver, release_signer, service_provider } = state.roles;
 assert.equal(new Set([approver, release_signer, service_provider]).size, 3);
 assert.deepEqual(
@@ -56,7 +61,7 @@ await invocation(
   receipt.deploy,
   "tw_new_multi_release_escrow",
   approver,
-  manifest.factory,
+  rest ? factory : manifest.factory,
 );
 const funding = await invocation(receipt.fund, "fund_escrow");
 assert.equal(funding[2], 1000000000n);
@@ -88,5 +93,5 @@ for (const i of [1, 0, 2]) {
   assert.equal(release[2], i);
 }
 console.log(
-  "Confirmados tres pagos en orden 2, 1, 3. Custodia final de 0 XLM.",
+  "Confirmados tres pagos en orden 2, 1, 3. Custodia final de 0 unidades.",
 );

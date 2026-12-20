@@ -1,0 +1,26 @@
+{
+  "id": "CDGVZFWFEB3FLDMLTEI3ICB7ZGDI76SAOIMCUUPDCESUQDA4LNIXGF7V",
+  "asset": "USDC",
+  "deploy": "340e32e3c7941a2acf0ae0e260431d893d72a23b83450689f54eef0eff379d44",
+  "fund": "4785e714ef75b867efa07a6f648eb5441fe7d16a5f7e5d0ed099de236abfe002",
+  "steps": [
+    {
+      "submitted": "1c0cbb51ea7013363db4ce25cee53347ed85ee450faa64cab100d61eaa92309e",
+      "approved": "868317c0d050cc3f01a3327fce84afef0b1a0f56cb495491adffee50d239eb48",
+      "released": "2f77e1b71133ad0ae319445182eb25aee9abbcf61a15207aec44b0367048f8a5",
+      "proof": "Ensayo sin valor comercial\n2026-12-20\nCompra de tambores\nFactura y entrega de dos tambores al colectivo.\nRENOVA-T1-DAD9341221\nTotal COP 500000"
+    },
+    {
+      "submitted": "70bf0ce33742c451209ce4e2798c72e6b302ecfd471723dd3bf076c082bcd25e",
+      "approved": "08f7edaa950b0979c9281fcc74d2ea49f5f881011c352a93ce200c5c6fff1ea4",
+      "released": "43086a79a7f9cd97463ffa2d7d19f32aeee1580e67f52d87d4219c78e088fc9c",
+      "proof": "Ensayo sin valor comercial\n2026-12-20\nEquipo de sonido\nComprobante de compra y prueba del parlante portátil.\nRENOVA-T2-A06E7376D7\nTotal COP 250000"
+    },
+    {
+      "submitted": "4628ddef20a6e553cf11b85857315396f2db8f031e870317e46132da8b506cc2",
+      "approved": "61890d8db5ab1cdb568691da6a776b1803762b4d56b1aa69dff51afa131dd2c8",
+      "released": "011bb6f68382626f6af82de0537ded1d5eabb0b177b9c8de57346c78bf61acd5",
+      "proof": "Ensayo sin valor comercial\n2026-12-20\nPrimera jornada de reciclaje\nInforme de logística, transporte y kilos recuperados.\nRENOVA-T3-D3D211F2B3\nTotal COP 250000"
+    }
+  ]
+}
