@@ -1,3 +1,5 @@
+import { presentation } from "./lib/jury.js";
+import { randomBytes } from "node:crypto";
 import { configured } from "./lib/gemini.js";
 import { school, schoolActions, register, download } from "./lib/school.js";
 import { gate } from "./lib/gate.js";
@@ -71,6 +73,18 @@ createServer(async (req, res) => {
     const url = new URL(req.url, "http://localhost");
     const path = url.pathname;
     if (req.method === "GET") {
+      if (path === "/jurado") {
+        const nonce = randomBytes(18).toString("base64");
+        res.writeHead(200, {
+          "Content-Type": "text/html; charset=utf-8",
+          "Cache-Control": "no-store",
+          "Content-Security-Policy":
+            "default-src 'none'; frame-ancestors 'none'; img-src data:; font-src data:; style-src 'unsafe-inline'; script-src 'nonce-" +
+            nonce +
+            "'; base-uri 'none'",
+        });
+        return res.end(presentation(false, nonce));
+      }
       if (Object.hasOwn(assets, path)) {
         const [file, type] = assets[path];
         return send(200, readFileSync(file), type);

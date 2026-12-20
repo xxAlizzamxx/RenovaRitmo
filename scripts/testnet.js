@@ -62,6 +62,9 @@ function snapshot(stage) {
         digest,
         code,
         level: analysis?.level,
+        proof: digest
+          ? readFileSync(dir + "/.local/proofs/" + digest, "utf8")
+          : undefined,
       }),
     ),
   };

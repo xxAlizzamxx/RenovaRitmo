@@ -261,3 +261,16 @@ aside p {
     object-fit: cover;
   }
 }
+
+summary {
+  cursor: pointer;
+  font-weight: 700;
+  color: #00654e;
+}
+details {
+  margin: 10px 0;
+}
+pre {
+  font: 15px DM;
+  white-space: pre-wrap;
+}

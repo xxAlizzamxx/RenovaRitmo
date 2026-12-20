@@ -609,6 +609,7 @@ function render() {
     ...(["campaign", "impact", "explore"].includes(page)
       ? [["impact", "Mi impacto"]]
       : []),
+    ...(page === "home" ? [["jury", "Demo jurado"]] : []),
     ["tour:0", "Cómo funciona"],
   ]
     .map(([a, t]) =>
@@ -677,6 +678,9 @@ async function perform(action, b) {
       p = projects.find((x) => x.key === k);
 
       goto("foundation");
+      break;
+    case "jury":
+      window.open("/jurado", "_blank", "noopener");
       break;
     case "tour":
       tour(i || 0);

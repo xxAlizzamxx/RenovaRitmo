@@ -159,7 +159,7 @@ function board(n, data) {
       "</div>"
     );
   if (!phase)
-    return `<div class="flag">${{ yellow: "Revisión manual", red: "Inconsistente", green: "Coherente" }[h.level]} · Lectura local</div><h2>${items[index]}</h2><p>${h.code}</p><small>Huella del soporte en Stellar</small><code>${h.digest}</code><div class="links">${links}</div>`;
+    return `<div class="flag">${{ yellow: "Revisión manual", red: "Inconsistente", green: "Coherente" }[h.level]} · Lectura local</div><h2>${items[index]}</h2><p>${h.code}</p><details><summary>Ver soporte ficticio</summary><pre id="fixture"></pre></details><small>Huella del soporte en Stellar</small><code>${h.digest}</code><div class="links">${links}</div>`;
   return (
     pool +
     row("Hito " + (index + 1), items[index]) +
@@ -192,8 +192,10 @@ function render() {
  <aside class="${n ? "" : "photo"}">${board(n, data)}</aside></section>
  <div class="dots" aria-label="Progreso">${chapters.map((c, i) => (replay ? `<button title="${c[1]}" aria-label="Paso ${i + 1}" class="${i <= n ? "on" : ""}" data-step="${i}"></button>` : `<i class="${i <= n ? "on" : ""}"></i>`)).join("")}</div>
  <footer><div>${replay ? '<button id="back" ' + (!n ? "disabled" : "") + ">← Atrás</button>" : ""}${live ? `<button id="toggle">${replay ? "Volver al vivo" : "Ver ensayo guardado"}</button>` : ""}${n === 14 && replay ? '<button data-step="0">Reiniciar</button>' : ""}</div>
- <button class="primary" id="next" ${busy || failed ? "disabled" : ""}>${busy ? "Procesando…" : failed ? "Ensayo detenido" : n === 14 ? next : (replay ? "Ver · " : "") + next + " →"}</button></footer>
- <p class="note" role="status">${failed ? "No se pudo confirmar el paso. Revisa la consola y el contrato antes de repetir. Puedes continuar con el ensayo guardado." : replay ? "Ensayo grabado en Stellar Testnet · Sin nuevas operaciones · Usa ← y → para avanzar o volver." : "Acciones automatizadas con cuentas ficticias en Stellar Testnet · Sin dinero real."} ${n === 14 ? "Los datos guardados son locales. Verificar en Stellar requiere conexión." : "1 XLM representa $10.000 COP en esta demo."}</p>`;
+ <button class="primary" id="next" ${busy || failed ? "disabled" : ""}>${busy ? "Procesando…" : failed ? "Ensayo detenido" : n === 14 ? next : (replay ? ["Conocer el proyecto", "Ver el sello", "Ver contrato", "Revisar aporte", "Ver depósito", "Ver soporte de sonido", "Ver aprobación", "Ver pago", "Ver soporte de tambores", "Ver aprobación", "Ver pago", "Ver soporte de jornada", "Ver aprobación", "Ver pago"][n] : next) + " →"}</button></footer>
+ <p class="note" role="status">${failed ? "No se pudo confirmar el paso. Revisa la consola y el contrato antes de repetir. Puedes continuar con el ensayo guardado." : replay ? "Reproducción de operaciones confirmadas en Stellar Testnet · Sin nuevas operaciones · Usa ← y → para avanzar o volver." : "Acciones automatizadas con cuentas ficticias en Stellar Testnet · Sin dinero real."} ${n === 14 ? "Los datos guardados son locales. Verificar en Stellar requiere conexión." : "1 XLM representa $10.000 COP en esta demo."}</p>`;
+  if ($("#fixture"))
+    $("#fixture").textContent = data.steps[order[(n - 6) / 3]].proof;
   if (
     [5, 8, 11, 14].includes(n) &&
     !busy &&
