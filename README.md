@@ -116,3 +116,16 @@ La demo funciona sin clave. En **Mi proyecto → Escuela Renova**, guarda las tr
 - **Gemini opcional**. Copia .env.example a .env si todavía no existe. Define GEMINI_API_KEY en el archivo local del servidor y reinicia con npm start. Cambia GEMINI_MODEL si tu cuenta requiere otro modelo compatible con texto, PDF, imagen y JSON estructurado. No subas credenciales a GitHub.
 - **Consentimiento por operación**. Para el Coach se envían el plan y las tres prácticas. Para el semáforo se envían la imagen o PDF, el tipo de soporte y la descripción del hito. El código esperado, el monto y la fecha se comparan en el servidor. Los documentos de acreditación quedan excluidos. Cada envío autorizado puede consumir cuota. Usa solo material ficticio sin datos personales.
 - **Si el servicio falla**, la aplicación indica que usó análisis local. Las pruebas automáticas simulan las respuestas externas sin usar cuota. El umbral orientativo de 70 por módulo no es un requisito para solicitar el sello. Ninguna evaluación otorga sellos, autentica documentos ni ejecuta pagos.
+
+## Banco de proyectos y Mi impacto
+
+Desde **Quiero donar** explora las campañas publicadas. Puedes combinar búsqueda por municipio, proyecto o colectivo con una línea de trabajo y el estado de recaudo. Las campañas históricas del ejemplo de reciclaje sin línea guardada se agrupan en Economía circular. Se destaca una iniciativa abierta con aportes y solicitudes cuando está disponible.
+
+Para añadir las tres campañas ficticias de conservación, turismo sostenible y desarrollo territorial en otra instalación, ejecuta primero las instrucciones de preparación del proyecto. Con el servidor detenido, ejecuta `node scripts/catalog.js` desde la raíz del repositorio y luego `npm start`. El script prepara perfiles de demostración con sello simulado y crea tres contratos independientes en Stellar Testnet. No deposita fondos y reutiliza los contratos ya creados en el mismo directorio.
+
+1. En cada proyecto, **Ficha de impacto** separa objetivos, entregables y pagos. La barra de fondos muestra cuánto se liberó, cuánto queda protegido y cuánto falta recaudar. La comisión se detalla aparte.
+2. **Hacer un aporte** permite elegir el monto, verificar el perfil ficticio y confirmar. Si hay una alerta, el depósito espera la revisión de Fundación y la confirmación del donante.
+3. En **Mi impacto** elige Luna o Sol. Solo se suman solicitudes enviadas que coinciden con el monto y la transacción de un depósito registrado. Una solicitud en revisión no aumenta el total. Usa Actualizar para consultar los cambios del servidor local.
+4. Abre el comprobante desde Mi impacto o Movimientos para verificar la transacción y guardar un PDF. El comprobante de Testnet no tiene validez tributaria.
+
+El selector de perfiles de prueba es compartido y se recuerda en este navegador. No autentica a una persona. Los aportes históricos sin perfil asociado se muestran en Movimientos y no se asignan a un donante concreto. Los hitos pagados reflejan el progreso del colectivo, sin atribuir una entrega concreta al dinero de una sola persona.
