@@ -1,177 +1,264 @@
-# Renova Ritmo · Trustless Work
+# Renova Ritmo
 
-Una organización de Barranquilla quiere que sus jornadas de reciclaje tengan música. Los tambores se retrasan, pero el parlante ya llegó. **¿Se puede pagar el sonido sin adelantar el dinero para los tambores?** En Renova Ritmo, cada entrega tiene su propio presupuesto, soporte, aprobación y pago.
+**De una idea comunitaria a un pago verificable por cada entrega.** Prototipo para Reciclando Sonrisas en el reto Renova de Bloque Solidario, desarrollado por [@xxAlizzamxx](https://github.com/xxAlizzamxx).
 
-## Demo actual · API REST de Trustless Work
+Una organización de Barranquilla quiere hacer jornadas de reciclaje con música. El parlante llega antes que los tambores. ¿Puede la Fundación pagar el sonido sin adelantar el resto del presupuesto?
 
-[Guion y recorrido para grabar](VIDEO.md) · [Contrato REST en Testnet](https://stellar.expert/explorer/testnet/contract/CDGVZFWFEB3FLDMLTEI3ICB7ZGDI76SAOIMCUUPDCESUQDA4LNIXGF7V) · [Informe REST descargable](https://github.com/xxAlizzamxx/RenovaRitmo/raw/refs/heads/main/demo/ensayo-rest.html) · [Soportes sintéticos e identificadores](demo/ensayo-rest.json)
+Renova Ritmo permite que el colectivo formule su proyecto, que la Fundación evalúe cada entrega y que el donante siga el dinero. Con **Trustless Work Multi-Release V1 en Stellar Testnet**, cada hito puede aprobarse y pagarse por separado. En el ensayo, el sonido se pagó primero y quedaron 75 de los 100 USDC de prueba en custodia.
 
-El ensayo de Tambores para el cambio utiliza USDC de Testnet. Se depositaron 100 unidades y se pagaron los hitos en el orden 2, 1 y 3. El saldo pasó de 100 a 75, 25 y 0. El colectivo recibió 99,7 y la comisión fue 0,3. La equivalencia con pesos es ilustrativa. Los ejemplos históricos en XLM que siguen más abajo corresponden a otros contratos.
+[Guion de presentación](VIDEO.md) · [Contrato en Stellar](https://stellar.expert/explorer/testnet/contract/CDGVZFWFEB3FLDMLTEI3ICB7ZGDI76SAOIMCUUPDCESUQDA4LNIXGF7V) · [Descargar informe verificable](https://github.com/xxAlizzamxx/RenovaRitmo/raw/refs/heads/main/demo/ensayo-rest.html) · [Transacciones y soportes ficticios](demo/ensayo-rest.json)
 
-- `npm start` sirve el proyecto. Con TRUSTLESS_WORK_API_KEY en .env las campañas nuevas usan REST. Sin clave, o con TRUSTLESS_WORK_REST=off, la publicación se hace directamente por RPC en XLM. Una campaña creada con USDC sigue necesitando la clave. Reinicia después de cambiar .env.
-- `/jurado-rest` muestra la reproducción guardada de USDC sin firmar. `npm run jurado` inicia otra sesión guiada en el puerto 4287. Los pasos en vivo crean movimientos de prueba. El botón de ensayo guardado muestra una ejecución anterior.
-- `npm run testnet:rest` crea un expediente aislado, prepara las cuentas, abre líneas de confianza y obtiene USDC de prueba mediante una operación de cambio limitada a 15 XLM de Testnet por USDC como máximo. Requiere Friendbot, liquidez de prueba, REST, RPC y Horizon disponibles. No envíes fondos reales. `npm run video` abre la última instancia REST cerrada en el puerto 4182.
-- `npm run verify:rest` consulta las once transacciones del ejemplo publicado por RPC y verifica el orden, las cuentas, los hashes, el contrato y las huellas. La disponibilidad del historial depende de Testnet.
+> **Solo demostración.** La aplicación funciona en localhost con datos ficticios y activos de Testnet. El millón de pesos del ejemplo es una escala ilustrativa. No se recauda dinero real. Usa únicamente documentos de prueba y evita fotos de menores o datos personales.
 
-### Cómo se comunica con Stellar
+## Cómo explorar el proyecto
 
-El servidor pide un XDR sin firma a [Trustless Work Testnet](https://dev.api.trustlesswork.com/docs-json) mediante `/deployer/multi-release` y las operaciones `fund-escrow`, `change-milestone-status`, `approve-milestone` y `release-milestone-funds` bajo `/escrow/multi-release/`. [El adaptador REST](lib/relay.js) comprueba la operación, cuenta, destino, comisión máxima de red y argumentos antes de firmar. El servidor de demostración envía el XDR firmado a `/helper/send-transaction`. Contrasta la confirmación usando el hash local y lee el contrato por RPC. No reenvía automáticamente si la respuesta es incierta. Verifica el hash en Stellar antes de repetir cualquier acción. Los archivos originales no se envían a Trustless Work.
+| Si quieres… | Empieza aquí |
+| --- | --- |
+| Comprobar el resultado sin instalar nada | Descarga el informe HTML, ábrelo en tu navegador y pulsa **Verificar movimientos en Stellar**. La consulta necesita internet. |
+| Ver la demostración paso a paso sin usar claves | Sigue el [inicio rápido](#inicio-rápido) y abre la reproducción REST. |
+| Crear tu propia campaña | Sigue la [ruta completa](#ruta-completa) con los PDF de ejemplo. |
+| Revisar la implementación | Consulta el [mapa de rutas](#mapa-de-rutas), la [integración con Stellar](#integración-con-stellar) y las [pruebas](#pruebas-y-comandos). |
 
-El ensayo usa el contrato V1 desplegado por la fábrica REST y comprueba su WASM. Se preserva el adaptador XLM de la primera demo. Ningún secreto se debe publicar en el repositorio ni en el video.
+## Inicio rápido
 
-## Primera demo · Historial de XLM
-
-[Video de la integración en Testnet · 1 min 19 s](https://raw.githubusercontent.com/xxAlizzamxx/RenovaRitmo/main/demo/Trustless-Work.mp4) · [Informe verificable](https://github.com/xxAlizzamxx/RenovaRitmo/raw/refs/heads/main/demo/trustless.html) · [Contrato en Stellar](https://stellar.expert/explorer/testnet/contract/CDGJOKSRQIKUGCJOMC7N7KUAZEVV3VLSH46T4EZ4TE2OZEIN5SZUKDDK)
-
-![Campaña Tambores para el cambio en Renova Ritmo](demo/trustless.png)
-
-## Qué ocurrió en Testnet
-
-Se creó un [escrow Trustless Work Multi-Release V1](https://stellar.expert/explorer/testnet/tx/41c12c6955ebb188575f17b5e8a5462525ded6fb4e9ffa533a9d750651d17cec) para tres hitos. [La fundación aportó 40 XLM](https://stellar.expert/explorer/testnet/tx/db7d808dd55c0927047921811d8de81d69a4b2679d15706b1690bf4cb524dccb) y [un donante aportó 50 XLM](https://stellar.expert/explorer/testnet/tx/42c294cb857d291e87adccf57c4bcfc33191eec985c089668bad705e7abebcb4). Se pagó primero el segundo hito para demostrar la independencia de las entregas.
-
-| Hito en orden de ejecución | Evidencia | Aprobación | Bruto | Comisión | Neto | En custodia tras el pago |
-| --- | --- | --- | ---: | ---: | ---: | ---: |
-| 2 · Sonido | [Acta](demo/sonido.txt) | [Firma](https://stellar.expert/explorer/testnet/tx/cb2ce47f5725177c907f4461f10876497c3e157ff40430aed291087b98958072) | [25](https://horizon-testnet.stellar.org/transactions/7dcb06bbef63364d650d26917ad7ccb507100f76bfef836f4b7ba95e00b4eb0b/operations) | 0,075 | 24,925 | 65 |
-| 1 · Tambores | [Acta](demo/acta-entrega.txt) | [Firma](https://stellar.expert/explorer/testnet/tx/e2c5ec75566b23ef2c391c4cb5e9631992af8cd1004bd5a80c317f475eadd19e) | [50](https://horizon-testnet.stellar.org/transactions/28d0fb7ce24e2e86e2bb68398faad9a193765b8bf186f05815dc62af44759c1a/operations) | 0,150 | 49,850 | 15 |
-
-Cifras en XLM de prueba. Quedan 15 XLM para la jornada de reciclaje, presupuestada en 25. La interfaz usa una escala ilustrativa de 10.000 COP por XLM. No se convierte moneda ni se envía dinero real.
-
-## Verificación sin instalar
-
-1. Descarga [el informe HTML](demo/trustless.html) y ábrelo en un navegador. Pulsa **Verificar movimientos en Stellar** con acceso a internet. El informe compara las operaciones incluidas con Horizon, sus métodos, índices de hito, huellas, aprobaciones y transferencias de neto y comisión.
-2. Descarga los archivos [de tambores](https://raw.githubusercontent.com/xxAlizzamxx/RenovaRitmo/main/demo/acta-entrega.txt) y [de sonido](https://raw.githubusercontent.com/xxAlizzamxx/RenovaRitmo/main/demo/sonido.txt) sin editarlos. En cada sección selecciona el archivo correspondiente para contrastar su SHA-256 en tu dispositivo.
-3. El informe refleja el momento de descarga. Para revisar el estado actual usa la aplicación o ejecuta `npm run verify` después de instalar las dependencias.
-
-## Ejecutar una campaña nueva
-
-Usa Node.js 24, npm y conexión a internet.
+Usa Node.js 22 o superior y npm. El proyecto se probó con Node.js 24. Desde una terminal en una carpeta de trabajo, ejecuta lo siguiente.
 
 ```sh
 git clone https://github.com/xxAlizzamxx/RenovaRitmo.git
 cd RenovaRitmo
 npm ci
-npm run demo
+npm start
 ```
 
-Abre [la aplicación local](http://127.0.0.1:4180). El primer inicio crea cuentas desechables, las financia con Friendbot, despliega un nuevo escrow y registra dos aportes por un total de 65 XLM. Para reiniciar con los datos existentes usa `npm start`. Ejecuta una sola instancia por carpeta.
+1. Abre [Renova Ritmo](http://127.0.0.1:4180/). La instalación nueva empieza sin expedientes. Las campañas del equipo que hizo la demo no se copian al clonar.
+2. Para ver una campaña terminada, abre directamente [la reproducción REST de 15 pasos](http://127.0.0.1:4180/jurado-rest). Avanza con las flechas o la barra inferior. Esta vista reproduce el ensayo guardado sin firmar ni enviar operaciones.
+3. Para interactuar con la app, vuelve al inicio y elige un perfil. **Cambiar perfil** te permite continuar el mismo caso desde otro rol. El botón **Recorrido** explica la sección actual.
 
-### Recorrido por perfiles
+La reproducción y las reglas locales funcionan sin claves. Para publicar, aportar o consultar el contrato necesitas conexión a Testnet. Ejecuta una sola instancia por carpeta de datos.
 
-Abre **Inicio → Elegir perfil**. Desde cualquier vista, el logotipo vuelve al inicio y **Cambiar perfil** lleva a las tres entradas. **Cómo funciona** abre la guía correspondiente. Los perfiles organizan la navegación de la demo y comparten el mismo servidor local. No sustituyen autenticación ni permisos de producción.
+### Configuración opcional
 
-- **Tengo una organización**. Selecciona Crear perfil y guarda el plan de campaña. Completa la Escuela, carga los tres documentos de ensayo y solicita el Sello Renova. Cambia al perfil de la fundación para revisar el sello y vuelve a Mi proyecto para publicar.
-- **Quiero donar**. En Proyectos elige una campaña publicada. Selecciona Hacer un aporte y completa la verificación de prueba. En Movimientos puedes imprimir el comprobante.
-- **Soy de la fundación**. Usa Mis proyectos para seleccionar un colectivo, habilitarlo o revisar solicitudes de aporte y soportes.
-- **Gestión de entregas**. Desde Tengo una organización elige el proyecto con el botón de capas. En Gestionar campaña y evidencias abre un hito con saldo suficiente y sube un soporte ficticio. El archivo y el resumen quedan en este equipo y el contrato registra la huella.
+Copia [`.env.example`](.env.example) a `.env` en la raíz solo si el archivo local todavía no existe. Completa las variables necesarias y reinicia el servidor. Conserva las claves fuera de Git, el navegador y las grabaciones.
 
-### Revisión y desembolso
+| Variable | Efecto |
+| --- | --- |
+| `TRUSTLESS_WORK_API_KEY` | Activa la API REST de Trustless Work para publicar campañas con USDC de Testnet. |
+| `TRUSTLESS_WORK_REST=off` | Publica campañas nuevas por Stellar RPC con XLM, incluso si hay clave REST. Sin clave también se usa XLM. |
+| `GEMINI_API_KEY` | Habilita el consentimiento para el Coach y el análisis visual de evidencias. Las consultas externas pueden consumir cuota. |
+| `GEMINI_MODEL` | Permite cambiar el modelo. Por defecto se usa `gemini-3.5-flash-lite`. |
+| `PORT` | Cambia el puerto de la app principal. El valor predeterminado es `4180`. |
 
-- **Fundación.** Descarga el soporte y comprueba que justifica la compra. Puedes pedir una corrección antes de aprobar. La petición se registra en Renova y el colectivo puede remitir otra huella a Stellar.
-- **Tesorería.** La aprobación es irreversible y conserva el dinero en el contrato. Una cuenta distinta firma la liberación. La interfaz muestra bruto, neto y comisión antes de pagar.
+El activo se fija al crear la campaña. Cambiar la configuración mantiene intactos los contratos existentes. Para seguir operando una campaña en USDC, deja REST habilitado con una clave válida.
 
-## Cómo se integra Trustless Work
+## Ruta completa
 
-Para estas campañas históricas en XLM, [el adaptador](lib/trustless.js) usa el SDK de Stellar y llama directamente por Soroban RPC al [contrato oficial V1 para Testnet](https://github.com/Trustless-Work/trustlesswork-smart-contract-stellar/tree/2e30adc7fd29045c0c73631c13dedabb106685e5). Se compiló sin modificar su código y se desplegó una instancia propia como fábrica. Las direcciones y el hash del WASM se guardan en [el manifiesto](contract/trustless-testnet.json). El adaptador comprueba el hash antes de usar la interfaz de cada contrato. No requiere una clave de la API REST ni depende del indexador de Trustless Work. La aparición de estas instancias en el panel alojado de Trustless Work no está verificada.
-
-La fábrica ejecuta `tw_new_multi_release_escrow` e `initialize_escrow` en una sola transacción. Cada aporte llama a `fund_escrow` con el estado leído de la cadena. El colectivo usa `change_milestone_status`, la fundación llama a `approve_milestone` y tesorería ejecuta `release_milestone_funds`. La aplicación compara `get_escrow` y el saldo del contrato nativo de XLM antes de las operaciones. La comisión de plataforma es cero. El contrato de Testnet descuenta 30 puntos básicos y admite una dirección de comisión de prueba, para la que se creó una cuenta separada.
-
-```sh
-npm test
-npm run verify
+```mermaid
+flowchart TD
+    A[Organización crea perfil y plan] --> B[Escuela Renova y documentos]
+    B --> C{Fundación revisa}
+    C -->|Pide cambios| B
+    C -->|Otorga el sello| D[Publicación y creación del escrow]
+    D --> E[Donante solicita un aporte]
+    E --> F{Control de riesgo}
+    F -->|Sin alertas| G[Donante confirma el envío]
+    F -->|Con alertas| H{Fundación decide}
+    H -->|Autoriza| G
+    H -->|Rechaza| I[Solicitud cerrada sin depósito]
+    G --> J[Fondos en custodia]
+    J --> K[Organización presenta evidencia de un hito]
+    K --> L{Fundación comprueba el soporte}
+    L -->|Solicita corrección| K
+    L -->|Aprueba| M[Tesorería firma el pago del hito]
+    M --> N[Donante consulta Mi impacto]
+    M -->|Hay otras entregas| K
 ```
 
-Las pruebas locales simulan la red para cubrir los flujos de ambos tipos de contrato. La verificación consulta en vivo el escrow del video y compara las dos actas con sus huellas. La disponibilidad del historial y de los contratos depende de Testnet. Después de un reinicio de red, compila la revisión indicada en el manifiesto con Stellar CLI 30.1.0 y `stellar contract build`. Desde este repositorio ejecuta `node scripts/tw-factory.js RUTA_AL_ESCROW_WASM` con el archivo resultante para generar otra fábrica. Esto reemplaza el manifiesto local. Usa una carpeta limpia para una nueva demo.
+### 1. La organización formula el proyecto
 
-## Alcance
+En **Tengo una organización → Crear perfil**, registra nombre, municipio, línea de trabajo, misión y trayectoria. En **Crear plan**, selecciona **Cargar ejemplo de tambores** o escribe la historia de tu propia campaña. Define la meta, el importe de cada hito y qué prueba será suficiente para comprobar la entrega.
 
-Solo para Testnet y localhost. El servidor local firma con cuentas desechables separadas. Una persona puede alternar todos los roles en la demo. No introduzcas claves reales, datos personales ni imágenes de menores. Las claves y los soportes permanecen en `.local/`, excluido de Git. La verificación del donante se asume previa. El sello y los certificados son ilustrativos. La huella demuestra integridad, no la veracidad de una factura.
+La app admite entre uno y ocho hitos. La meta y los importes se expresan en pesos enteros de prueba. La suma debe coincidir con la meta. En **Tambores para el cambio** el presupuesto queda así.
 
-El límite de recaudación, la reserva de fondos para aprobaciones y la revisión documental son controles de la aplicación. La aprobación V1 se refiere al índice del hito. Renova comprueba la huella antes de firmar y antes de pagar. Para producción habría que separar la custodia de claves, añadir autenticación y conciliación de operaciones interrumpidas, y revisar disputas, renovaciones y controles regulatorios.
+| Hito | Presupuesto ilustrativo | Entrega que debe comprobar la Fundación |
+| --- | ---: | --- |
+| 1. Compra de tambores | $500.000 | Factura y entrega de dos instrumentos. |
+| 2. Equipo de sonido | $250.000 | Comprobante de compra y prueba de funcionamiento del parlante. |
+| 3. Jornada de reciclaje | $250.000 | Informe de logística, transporte y kilos recuperados. |
+| **Meta** | **$1.000.000** | **Tres revisiones independientes.** |
 
-Las [campañas anteriores](demo/informe.html) conservan su [contrato original](contract/src/lib.rs) y sus saldos. La [primera demo](demo/RenovaRitmo.mp4) muestra también la ruta de formación. Se puede consultar su contrato con `npm run verify:legacy`.
+### 2. Escuela Renova y Sello Renova
 
-Proyecto individual de [@xxAlizzamxx](https://github.com/xxAlizzamxx) para Bloque Solidario. Prototipo con asistencia de IA, ilustración generada y narración sintética en español.
+La organización aprende con su propio plan. Si cambia el presupuesto o los entregables, la app reinicia las prácticas para que la evaluación corresponda a la nueva versión.
 
-## Revisión de aportes en la demo
+| Módulo | Qué hacer | Ejemplo |
+| --- | --- | --- |
+| Marketing | Elegir un público y redactar una invitación. | Convocar a las familias del barrio para financiar las jornadas musicales. |
+| Formulación | Elegir un hito y proponer una evidencia observable. | Factura y prueba del parlante funcionando. |
+| Contabilidad | Calcular el saldo tras pagar el primer hito del plan y explicar el registro. | $1.000.000 menos $500.000 deja $500.000. Guardar fecha, valor y factura. |
 
-Abre **Recorrido** para una guía animada. En **Campaña → Hacer un aporte** usa solo los perfiles ficticios indicados. Luna representa a una persona y Sol a una empresa vinculada con Luna. El servidor coteja el documento con el registro de prueba y solicita origen declarado. No uses datos personales.
+**Revisar mis prácticas** muestra puntajes, recomendaciones y una pregunta del Coach. Con autorización, Gemini evalúa contenido. Renova comprueba las cifras localmente. El ejercicio contable usa el primer hito de la lista, aunque la ejecución real puede comenzar por otro.
 
-El servidor local de la app revisa antes de enviar. Los umbrales son didácticos y no legales. Se marca para revisión un importe desde 200.000 COP ilustrativos, un acumulado desde 300.000, el tercer intento en 24 horas, empresas o perfiles relacionados. Se cuentan solicitudes de todas las campañas, incluso rechazadas. Una alerta no prueba lavado.
+Carga los documentos de ensayo [RUT](demo/Ensayo-rut.pdf), [Cámara de Comercio](demo/Ensayo-camara.pdf) y [aval comunitario](demo/Ensayo-aval.pdf). Solicita el sello y cambia a **Soy de la fundación → Organizaciones**. Revisa el expediente y las prácticas. Puedes pedir correcciones u otorgar el sello. El PIN local de revisión se genera en `.local/revision.txt` dentro de la instancia correspondiente.
 
-En **Fundación → Revisión de aportes**, abre un caso, elige una decisión y documenta el motivo. Se requiere la clave generada en el primer arranque en `.local/revision.txt`. Mantenla fuera del repositorio. Vuelve a Campaña para confirmar el aporte autorizado antes de 24 horas desde la solicitud. El servidor fija monto y cuenta y consume la autorización antes de enviar. Si figura «Por conciliar», verifica el contrato antes de repetir cualquier depósito.
+Vuelve a la organización y pulsa **Revisar y publicar en Testnet**. Aquí se crea el contrato y la campaña aparece en el banco público. El sello representa la decisión del revisor en la demo. La carga de archivos por sí sola no acredita su autenticidad.
 
-Solo Testnet. Los perfiles, códigos y cuentas son compartidos y las solicitudes son visibles en la demo. La clave protege la decisión, sin autenticación individual. No hay proveedor KYC/KYB, consulta de listas ni verificación documental de origen. El filtro controla la API web local, no depósitos directos en Stellar ni scripts internos de datos de prueba. El contrato no almacena los datos de revisión.
+### 3. El donante elige una causa y confirma el aporte
 
-## Semáforo de evidencia
+En **Quiero donar**, busca por nombre o municipio, filtra por categoría y estado, y consulta la ficha de impacto. Abre una campaña en recaudo y pulsa **Hacer un aporte → Continuar a verificación**. Para repetir el ejemplo usa **Completar** y el perfil de Luna.
 
-En Campaña abre un hito con saldo, selecciona Subir evidencia y elige foto o documento. Para una foto incluye el código del hito escrito en un papel junto al objeto. Usa soportes ficticios, sin menores ni datos personales. El servidor bloquea archivos idénticos entre campañas mediante SHA-256, incluso tras una devolución. Un recorte o cambio de bytes puede evitar esa detección.
+| Perfil de prueba | Documento simulado | Origen admitido | Beneficiario final |
+| --- | --- | --- | --- |
+| Luna · Persona | `DEMO-101` | Salario o Ahorros | Luna |
+| Sol · Empresa | `DEMO-202` | Ventas o Excedentes | Escribe Luna |
 
-En Fundación → Revisión de evidencias se muestran coincidencias, alertas y motor utilizado. Verde indica coincidencias completas, amarillo controles pendientes y rojo una contradicción. El puntaje es el porcentaje de comprobaciones favorables, sin calibración estadística. La fundación revisa el original. Tesorería firma el pago por separado.
+El servidor valida el registro ficticio y la declaración de origen. Señala importes desde $200.000, acumulados desde $300.000, el tercer intento en 24 horas, perfiles relacionados y solicitudes empresariales. Cuenta las solicitudes de todas las campañas de la instancia, incluidas las rechazadas. Son reglas didácticas de riesgo.
 
-Por defecto la lectura se hace en el equipo con OCR en español, texto plano o texto extraíble de las primeras cuatro páginas PDF. Se comparan palabras del hito, total en COP y fecha de emisión desde el día de publicación en Bogotá. Un PDF escaneado puede requerir revisión manual. La lectura local no confirma el objeto ni la calidad visual.
+- **Pendiente**. El envío queda detenido. En **Fundación → Donaciones**, el revisor puede autorizar o rechazar con un motivo y su PIN local.
+- **Autorizado**. El donante vuelve a la campaña y confirma el monto antes de que se cumplan 24 horas desde la solicitud. Autorizar no mueve fondos.
+- **Enviado**. El depósito tiene un identificador de transacción. **Mi impacto** permite consultar el comprobante y seguir la ejecución.
+- **Por conciliar**. El envío quedó sin resolución local. Comprueba la cuenta, el contrato y la transacción antes de repetirlo.
 
-Para activar visión, configura GEMINI_API_KEY en el entorno del servidor y opcionalmente GEMINI_MODEL (por defecto gemini-3.5-flash-lite). Reinicia con npm start. La casilla de consentimiento, desmarcada de inicio, permite enviar archivo, título y entregable a Gemini. La clave nunca se envía al navegador. Si falla la consulta se indica la revisión local. El código es estable por hito y no garantiza presencia física ni descarta montajes.
+Al alcanzar la meta aparecen el confeti y el progreso completo. Un hito se habilita para evidencia cuando hay fondos suficientes para cubrirlo. Recaudar el total y pagar las entregas son momentos distintos.
 
-El escrow se opera directamente con Soroban RPC. En la entrega solo se registra la huella junto con el estado del hito. Las devoluciones para corrección de Trustless Work permanecen en la app. Ningún resultado del semáforo llama a aprobación o desembolso.
+### 4. La organización demuestra la entrega
 
+Abre **Gestionar campaña y evidencias → Ver hitos y evidencias → Subir evidencia**. Elige un hito financiado. Introduce un resumen público sin datos personales y adjunta un archivo de hasta 2 MB.
 
-## Escuela Renova y expediente de prueba
+**Foto del objeto con código**
 
-Cada perfil nuevo acompaña un proyecto. En **Mi proyecto** se guardan municipio, línea de trabajo, misión y trayectoria. **Ver portafolio** permite imprimir el perfil y el presupuesto o guardarlos en PDF sin documentos adjuntos.
+1. Copia a mano el código que muestra ese hito, por ejemplo `RENOVA-T2-A06E7376D7`. Cada proyecto genera sus propios códigos, estables durante los reintentos.
+2. Coloca el papel junto al objeto y captura ambos en una foto clara. Evita personas identificables. Selecciona **Foto del objeto con código** y adjunta un JPG o PNG.
+3. Si autorizas Gemini, el modelo revisa el objeto y el papel y transcribe el código. Renova compara la lectura con el valor esperado. Sin visión, el reconocimiento local de texto no puede confirmar el objeto ni la escritura manual.
 
-1. Prepara el plan con tu meta y entregables. Puedes usar el ejemplo de tambores. Guarda el plan para que las tres prácticas usen tu presupuesto.
-2. Escribe una invitación, elige la evidencia de un hito y calcula el saldo después del primer pago bruto. Cambiar el plan guardado reinicia las prácticas. La decisión sobre su calidad corresponde a la fundación.
-3. Prueba cada casilla con los PDF de ensayo de [RUT](demo/Ensayo-rut.pdf), [Cámara de Comercio](demo/Ensayo-camara.pdf) y [aval comunitario](demo/Ensayo-aval.pdf). Se admiten PDF, PNG o JPG de hasta 2 MB. En la demo se piden los tres para solicitar el sello.
-4. Solicita el sello. El perfil queda bloqueado durante la revisión. Cambia al perfil Fundación, elige el colectivo en Mis proyectos y usa la clave local de revisión en .local/revision.txt para descargar los archivos, pedir correcciones o conceder el sello.
-5. Tras la aprobación, vuelve al colectivo y confirma la publicación del plan revisado en Testnet.
+**Factura o documento**
 
-Los archivos quedan en .local/acreditaciones, fuera de Git, Stellar y el análisis de evidencias. La app comprueba el formato básico y la integridad del archivo. La autenticidad requiere revisión humana. La demo local mantiene perfiles compartidos y archivos sin cifrado en disco. Usa exclusivamente datos ficticios.
+Adjunta una [factura ficticia de ejemplo](demo/factura-sonido.pdf). La app compara concepto, importe y fecha con el hito y la campaña. Gemini también puede señalar problemas de legibilidad. La fecha de esa factura es fija y puede ser anterior a una campaña nueva. Los TXT se procesan localmente.
 
-## Coach Renova y visión opcional
+| Semáforo | Interpretación | Siguiente paso |
+| --- | --- | --- |
+| 🟢 Coherente | Los controles evaluados coinciden. | Revisar el original antes de decidir. |
+| 🟡 Revisar | Falta confirmar algo, como un código ilegible. | Pedir aclaraciones si hace falta. |
+| 🔴 Inconsistente | Hay una incompatibilidad, como un importe diferente. | Investigar la diferencia o solicitar corrección. |
 
-La demo funciona sin clave. En **Mi proyecto → Escuela Renova**, guarda las tres prácticas y pulsa **Revisar mis prácticas**. El Coach devuelve tres puntajes, recomendaciones y una pregunta. La fundación ve la evaluación al recibir la solicitud. Cambiar una respuesta invalida la evaluación anterior.
+El puntaje expresa la proporción de controles cumplidos. Una contradicción puede dar rojo incluso con 75/100. La IA recomienda y el revisor decide. Si la consulta falla o no se autoriza, se usan reglas locales, lectura PDF u OCR según el archivo.
 
-- **Reglas locales**. Cada módulo tiene tres comprobaciones de texto o cálculo con el mismo peso. La invitación se contrasta con el plan, la prueba con el hito seleccionado y el registro con el primer pago. Se señalan importes incompatibles y entregas repetidas. Una discrepancia entre la cifra anunciada y la meta limita marketing a 67 puntos. Estas reglas pueden interpretar mal un recaudo parcial.
-- **Gemini opcional**. Copia .env.example a .env si todavía no existe. Define GEMINI_API_KEY en el archivo local del servidor y reinicia con npm start. Cambia GEMINI_MODEL si tu cuenta requiere otro modelo compatible con texto, PDF, imagen y JSON estructurado. No subas credenciales a GitHub.
-- **Consentimiento por operación**. Para el Coach se envían el plan y las tres prácticas. Para el semáforo se envían la imagen o PDF, el tipo de soporte y la descripción del hito. El código esperado, el monto y la fecha se comparan en el servidor. Los documentos de acreditación quedan excluidos. Cada envío autorizado puede consumir cuota. Usa solo material ficticio sin datos personales.
-- **Si el servicio falla**, la aplicación indica que usó análisis local. Las pruebas automáticas simulan las respuestas externas sin usar cuota. El umbral orientativo de 70 por módulo no es un requisito para solicitar el sello. Ninguna evaluación otorga sellos, autentica documentos ni ejecuta pagos.
+Antes del análisis, el servidor calcula SHA-256 y rechaza archivos idénticos ya presentados en otra entrega de la misma instancia. Cambiar los bytes puede cambiar la huella. El código y la huella ayudan a revisar la prueba, pero no certifican la compra ni la fecha de captura.
 
-## Banco de proyectos y Mi impacto
+### 5. Fundación aprueba y Tesorería paga
 
-Desde **Quiero donar** explora las campañas publicadas. Puedes combinar búsqueda por municipio, proyecto o colectivo con una línea de trabajo y el estado de recaudo. Las campañas históricas del ejemplo de reciclaje sin línea guardada se agrupan en Economía circular. Se destaca una iniciativa abierta con aportes y solicitudes cuando está disponible.
+El panel **Por atender** reúne solicitudes de sello, donaciones, evidencias y firmas pendientes. El resumen separa aportes en revisión, depósitos confirmados, custodia y pagos brutos.
 
-Para añadir las tres campañas ficticias de conservación, turismo sostenible y desarrollo territorial en otra instalación, ejecuta primero las instrucciones de preparación del proyecto. Con el servidor detenido, ejecuta `node scripts/catalog.js` desde la raíz del repositorio y luego `npm start`. El script prepara perfiles de demostración con sello simulado y crea tres contratos independientes en Stellar Testnet. No deposita fondos y reutiliza los contratos ya creados en el mismo directorio.
+1. En **Evidencias**, abre el soporte, consulta el semáforo y pulsa **Comprobar archivo**. Si hace falta, solicita una corrección antes de aprobar. Renova registra la devolución localmente y permite sustituir el soporte.
+2. En **Aprobar evidencia**, la cuenta de Fundación aprueba el índice del hito. El dinero sigue en el contrato. Renova reserva ese importe para evitar comprometer el mismo saldo dos veces.
+3. En **Pagos**, Tesorería revisa el bruto, la comisión y el neto. El servidor comprueba otra vez la huella y el estado. Una cuenta distinta firma la liberación. El hito pagado queda cerrado.
+4. En **Mi impacto**, el donante selecciona su perfil, consulta el comprobante y abre los pagos. Desde la campaña, **Verificar en Stellar** compara el registro local con la red. **Descargar informe verificable** guarda una copia HTML con enlaces y comparación de archivos.
 
-1. En cada proyecto, **Ficha de impacto** separa objetivos, entregables y pagos. La barra de fondos muestra cuánto se liberó, cuánto queda protegido y cuánto falta recaudar. La comisión se detalla aparte.
-2. **Hacer un aporte** permite elegir el monto, verificar el perfil ficticio y confirmar. Si hay una alerta, el depósito espera la revisión de Fundación y la confirmación del donante.
-3. En **Mi impacto** elige Luna o Sol. Solo se suman solicitudes enviadas que coinciden con el monto y la transacción de un depósito registrado. Una solicitud en revisión no aumenta el total. Usa Actualizar para consultar los cambios del servidor local.
-4. Abre el comprobante desde Mi impacto o Movimientos para verificar la transacción y guardar un PDF. El comprobante de Testnet no tiene validez tributaria.
+## Resultado comprobable en Testnet
 
-El selector de perfiles de prueba es compartido y se recuerda en este navegador. No autentica a una persona. Los aportes históricos sin perfil asociado se muestran en Movimientos y no se asignan a un donante concreto. Los hitos pagados reflejan el progreso del colectivo, sin atribuir una entrega concreta al dinero de una sola persona.
+El [ensayo REST](demo/ensayo-rest.json) registró **11 operaciones del escrow**. Una creación, un depósito y tres grupos de evidencia, aprobación y pago. La preparación de cuentas y activos generó operaciones adicionales. El ensayo usó soportes sintéticos de texto. La prueba de Gemini con factura es independiente.
 
-## Bloque 6 · Ensayo completo de Stellar Testnet
-
-El [informe descargable](demo/ensayo-completo.html) permite comprobar en el navegador las transferencias de una campaña de prueba cerrada. Los [soportes ficticios y hashes](demo/ensayo-completo.json) corresponden a este [escrow Multi-Release V1](https://stellar.expert/explorer/testnet/contract/CBBSPPCM7NPMGSTBTNMWF4IX4DURP5F4PVS6UBX36YJ5IHVL5RVDH4MY). Renova invoca el contrato de Trustless Work por Stellar RPC con el SDK. Las cuentas de prueba de organización, Fundación y Tesorería son distintas y el servidor local gestiona sus firmas.
-
-| Orden de pago | Bruto XLM | Neto XLM | Comisión XLM | Custodia restante XLM |
+| En orden de ejecución | Bruto USDC | Neto al colectivo | Comisión | Custodia restante |
 | --- | ---: | ---: | ---: | ---: |
-| 2 · Sonido | 25 | 24,925 | 0,075 | 75 |
-| 1 · Tambores | 50 | 49,850 | 0,150 | 25 |
-| 3 · Jornada | 25 | 24,925 | 0,075 | 0 |
+| [Depósito](https://stellar.expert/explorer/testnet/tx/4785e714ef75b867efa07a6f648eb5441fe7d16a5f7e5d0ed099de236abfe002) | 100 | — | — | 100 |
+| [Hito 2 · Sonido](https://stellar.expert/explorer/testnet/tx/43086a79a7f9cd97463ffa2d7d19f32aeee1580e67f52d87d4219c78e088fc9c) | 25 | 24,925 | 0,075 | 75 |
+| [Hito 1 · Tambores](https://stellar.expert/explorer/testnet/tx/2f77e1b71133ad0ae319445182eb25aee9abbcf61a15207aec44b0367048f8a5) | 50 | 49,850 | 0,150 | 25 |
+| [Hito 3 · Jornada](https://stellar.expert/explorer/testnet/tx/011bb6f68382626f6af82de0537ded1d5eabb0b177b9c8de57346c78bf61acd5) | 25 | 24,925 | 0,075 | 0 |
 
-- `npm run verify:flow` consulta por RPC las 11 operaciones del ensayo publicado. Comprueba el contrato, las cuentas de origen, la secuencia, las huellas de los soportes y el estado final. El historial de Testnet puede expirar.
-- `npm run testnet` crea otra instancia local en el puerto 4286 con cuentas nuevas y XLM de Friendbot. Ejecuta la API HTTP de Renova desde el registro y el sello hasta el último pago. Comprueba los cambios en los saldos del receptor y la cuenta de comisiones. No requiere Gemini. El informe y las claves de prueba quedan en la carpeta ignorada `.local/ensayo-XXXXXX`. Mantén las claves privadas fuera de Git.
-- Si la prueba se interrumpe después de confirmar el depósito, comprueba primero las transacciones en Stellar. Con el identificador de la carpeta impreso al inicio, `npm run testnet -- ensayo-XXXXXX` contrasta el estado local con la red antes de continuar. Si difieren, detiene el proceso para evitar repetir pagos.
-- El ensayo comprueba que la aplicación rechace aportes sin autorización, solicitudes reutilizadas, soportes repetidos, pagos sin aprobación y pagos duplicados. Los perfiles y documentos son sintéticos. Las pruebas no acreditan identidad real ni ejecución física del proyecto.
+El colectivo recibió **99,7 USDC de prueba**. El contrato descontó 0,3 USDC en total. Las tarifas de red en XLM son adicionales. Cada unidad de prueba representa $10.000 COP en la interfaz. Esta escala no es una cotización.
 
+## Mapa de rutas
 
+La interfaz usa rutas con `#`. Los enlaces siguientes suponen `npm start` en el puerto 4180. Para consultar el último ensayo REST completado en tu equipo, usa `npm run video` y sustituye el puerto por 4182. La clave `:key` identifica el expediente local y es distinta de la dirección pública del contrato. La app la incluye al seleccionar un proyecto.
 
-## Ensayo del Coach y el semáforo con Gemini
+| Vista | Ruta | Para qué sirve |
+| --- | --- | --- |
+| [Inicio](http://127.0.0.1:4180/) | `/` | Elegir organización, donante o Fundación. |
+| [Mi proyecto](http://127.0.0.1:4180/#route) | `/#route/:key` | Perfil, plan, prácticas, documentos y solicitud de sello. |
+| [Banco de proyectos](http://127.0.0.1:4180/#explore) | `/#explore` | Buscar causas y filtrar campañas. |
+| Campaña | `/#campaign/:key` | Donar, consultar avances, movimientos e informe. |
+| Gestión | `/#manage/:key` | Presentar evidencias de un proyecto publicado. |
+| [Mi impacto](http://127.0.0.1:4180/#impact) | `/#impact` | Solicitudes, comprobantes y ejecución por donante. |
+| [Fundación](http://127.0.0.1:4180/#foundation) | `/#foundation` | Saldos y tareas. |
+| [Organizaciones](http://127.0.0.1:4180/#foundation/orgs) | `/#foundation/orgs` | Revisar expedientes y otorgar sellos. |
+| [Campañas](http://127.0.0.1:4180/#foundation/campaigns) | `/#foundation/campaigns` | Revisar hitos, recaudo y operaciones. |
+| [Donaciones](http://127.0.0.1:4180/#foundation/gifts) | `/#foundation/gifts` | Revisar alertas y decisiones sobre aportes. |
+| [Evidencias](http://127.0.0.1:4180/#foundation/proofs) | `/#foundation/proofs` | Comprobar archivos, devolver o aprobar. |
+| [Pagos](http://127.0.0.1:4180/#foundation/payments) | `/#foundation/payments` | Firmar pagos y consultar desembolsos. |
+| [Jurado REST](http://127.0.0.1:4180/jurado-rest) | `/jurado-rest` | Reproducir el ensayo en USDC. |
+| [Jurado](http://127.0.0.1:4180/jurado) | `/jurado` | Reproducir USDC o XLM según la configuración. |
 
-Guarda GEMINI_API_KEY en el archivo .env local y reinicia la instancia que deba cargarlo. Nunca publiques ese archivo. TRUSTLESS_WORK_API_KEY permite utilizar la API REST de Testnet en las nuevas campañas.
+## Integración con Stellar
 
-1. Ejecuta `npm run verify:gemini` para hacer tres consultas con datos ficticios. Consume cuota. Evalúa las prácticas y contrasta la factura de sonido con dos presupuestos. Exige que Gemini responda y que la discrepancia de monto active una alerta roja.
-2. Ejecuta `npm run demo:gemini` y abre [la vista de prueba](http://127.0.0.1:4181/#route). La primera carga prepara un borrador con el resultado del Coach. La tarjeta superior muestra el último ensayo guardado, incluso si vuelves a evaluar el borrador.
-3. Usa el botón del Coach y marca el consentimiento únicamente si deseas otra consulta. El semáforo de la prueba no envía transacciones. Las campañas normales requieren autorización para enviar archivos a Gemini.
+[El servidor Node.js](server.js) coordina las decisiones locales con [el adaptador del contrato](lib/trustless.js). En el flujo REST, [el cliente de Trustless Work](lib/relay.js) envía `x-api-key` únicamente al servidor de Testnet. La [especificación de la API](https://dev.api.trustlesswork.com/docs-json) describe las solicitudes.
 
-Los resultados son recomendaciones. Los controles de presupuesto y huellas se ejecutan localmente. Los puntajes pueden variar y una alerta roja prevalece aunque otros controles coincidan.
+| Paso | Endpoint POST en `https://dev.api.trustlesswork.com` | Cuenta de prueba |
+| --- | --- | --- |
+| Crear contrato | `/deployer/multi-release` | Fundación como plataforma |
+| Depositar | `/escrow/multi-release/fund-escrow` | Cuenta asignada al perfil del aportante |
+| Registrar estado y huella | `/escrow/multi-release/change-milestone-status` | Organización |
+| Aprobar | `/escrow/multi-release/approve-milestone` | Fundación |
+| Liberar | `/escrow/multi-release/release-milestone-funds` | Tesorería |
+| Enviar cada transacción firmada | `/helper/send-transaction` | Firmante de la operación correspondiente |
+
+La API devuelve la transacción sin firmar en formato XDR. Renova comprueba la cuenta de origen, el contrato, la función, los argumentos y el límite de comisión de red. El servidor local firma con la cuenta de prueba correspondiente y consulta Stellar RPC mediante el hash calculado localmente. Comprueba el código del contrato, los roles, los importes, las huellas, los estados y el saldo. Si el envío queda incierto, consulta la red sin retransmitir automáticamente.
+
+La demo REST prepara líneas de confianza y obtiene USDC de Testnet mediante una operación de cambio con un máximo de 15 XLM de prueba por USDC. Depende de Friendbot, la liquidez disponible, Trustless Work, Stellar RPC y Horizon. Las campañas XLM usan directamente RPC y la [fábrica del manifiesto](contract/trustless-testnet.json).
+
+### Qué se guarda y dónde
+
+| Lugar | Información |
+| --- | --- |
+| Stellar Testnet | Cuentas públicas, contrato, estado del hito, huella, importes y transacciones. |
+| `.local/` | Expedientes, solicitudes, documentos, archivos, evaluaciones, PIN y cuentas desechables de la instancia. |
+| Navegador | Borradores del plan y preferencias de la interfaz. |
+| Gemini, con consentimiento | Datos del ejercicio o contenido del soporte y contexto de la entrega. Los documentos de acreditación quedan fuera del Coach. |
+
+### API interna y archivos del proyecto
+
+| Recurso | Responsabilidad |
+| --- | --- |
+| `GET /api` | Devuelve proyectos, ejemplo y disponibilidad de Gemini. |
+| `POST /api` | Ejecuta acciones de perfil, revisión, depósito y pagos. Exige origen local y JSON. |
+| `GET /proof/:sha256` | Descarga el soporte asociado a la huella. |
+| `GET /check?key=:key` | Lee el contrato y compara el estado con el expediente. |
+| `GET /report?key=:key` | Genera el informe HTML del proyecto. |
+| [Interfaz](public/app.js) · [Catálogo](public/donor.js) · [Panel](public/panel.js) | Navegación, filtros, seguimiento, tareas y saldos. |
+| [Escuela](lib/school.js) · [Coach](lib/coach.js) · [Gemini](lib/gemini.js) | Expediente, prácticas, evaluación y consentimiento. |
+| [Control de aportes](lib/gate.js) · [Proyecto](lib/project.js) · [Evidencias](lib/evidence.js) | Reglas de negocio y comprobación de soportes. |
+| [Stellar](lib/stellar.js) · [Informe](public/report.js) | Cuentas de prueba, confirmación de red y verificador descargable. |
+
+## Pruebas y comandos
+
+Ejecuta los comandos desde la raíz. Los ensayos crean carpetas independientes en `.local/ensayo-XXXXXX`. La disponibilidad histórica depende de la conservación de datos de Testnet.
+
+| Comando | Resultado y efectos |
+| --- | --- |
+| `npm test` | Pruebas locales de reglas, IA simulada, panel, contrato e integración REST. |
+| `npm run verify:rest` | Consulta las 11 transacciones REST publicadas, su orden, cuentas y huellas. No firma operaciones. |
+| `npm run testnet:rest` | Crea una campaña USDC desde cero. Requiere `.env` con clave REST. Comprueba bloqueos, aprobación, neto, comisión y saldo final. Genera transacciones. |
+| `npm run video` | Abre [la app del último ensayo REST cerrado](http://127.0.0.1:4182/) en esta instalación. Requiere haber completado la prueba local. |
+| `npm run jurado` | Abre el [presentador guiado](http://127.0.0.1:4287/). El modo en vivo automatiza acciones por pasos y genera transacciones. El ensayo guardado solo reproduce. |
+| `npm run verify:gemini` | Realiza tres consultas con datos ficticios. Evalúa prácticas y contrasta la misma factura con dos presupuestos. Requiere clave y consume cuota. |
+| `npm run demo:gemini` | Muestra [los resultados guardados](http://127.0.0.1:4181/#route) tras la prueba de Gemini. Volver a evaluar con autorización puede consumir cuota. |
+| `npm run testnet` | Ejecuta el ensayo aislado en XLM sin cargar `.env` de la raíz. Evita exportar claves REST al proceso si quieres usar XLM. |
+| `npm run verify:flow` | Consulta el [ensayo anterior de 11 transacciones en XLM](demo/ensayo-completo.json). |
+| `npm run demo` | Prepara una campaña de ejemplo por script y arranca la app. Puede crear cuentas, contrato y aportes en Testnet. Omite parte del recorrido manual. |
+
+### Si algo falla
+
+- **La página local no abre.** Comprueba que el servidor correspondiente siga activo y que usas su puerto. Los ensayos automáticos y el modo guiado en vivo comparten el puerto interno 4286. Ejecútalos por separado.
+- **No hay proyectos.** Crea un perfil o abre la reproducción. Para añadir tres campañas de prueba, detén el servidor y ejecuta `node scripts/catalog.js` seguido de `npm start`. El script puede crear contratos en Testnet.
+- **La IA aparece en modo local.** Comprueba la clave, reinicia la app y marca el consentimiento. Los archivos de texto usan siempre lectura local.
+- **Se interrumpió el ensayo tras el depósito confirmado.** Revisa el hash en Stellar. Con el nombre de carpeta que imprimió el proceso usa `npm run testnet:rest -- ensayo-XXXXXX` para REST o `npm run testnet -- ensayo-XXXXXX` para XLM. El script exige un aporte enviado y un estado compatible antes de continuar. Si hay diferencias, concilia el registro antes de volver a operar.
+
+### Material histórico
+
+El [video de Trustless Work](demo/Trustless-Work.mp4), su [informe en XLM](demo/trustless.html) y `npm run verify` corresponden a una demostración anterior con dos entregas pagadas. El [primer prototipo](demo/RenovaRitmo.mp4) usaba un [contrato propio en Rust](contract/src/lib.rs) y se consulta con `npm run verify:legacy`. Para la presentación REST utiliza [VIDEO.md](VIDEO.md). Los materiales anteriores incluyen ilustración generada y narración sintética.
+
+## Alcance y límites
+
+Las cuentas de organización, aprobación y tesorería son distintas, pero el servidor local controla sus claves. Una misma persona puede cambiar de perfil. Los documentos y solicitudes son ficticios. El PIN protege algunas acciones y quien conoce la huella puede descargar el soporte local. El comprobante de aporte carece de validez tributaria.
+
+El control de riesgo actúa sobre las solicitudes de la aplicación. No cubre depósitos directos al contrato ni sustituye una verificación real de identidad, beneficiarios o procedencia de fondos. La cadena permite comprobar movimientos y huellas. La Fundación debe confirmar la entrega física.
+
+Para operar con recursos reales habría que separar la custodia de claves, autenticar y autorizar a cada usuario, proteger archivos y datos, establecer conciliación y resolución de disputas y validar los procesos contables y regulatorios con la Fundación.
