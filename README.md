@@ -174,6 +174,19 @@ El panel **Por atender** reúne solicitudes de sello, donaciones, evidencias y f
 3. En **Pagos**, Tesorería revisa el bruto, la comisión y el neto. El servidor comprueba otra vez la huella y el estado. Una cuenta distinta firma la liberación. El hito pagado queda cerrado.
 4. En **Mi impacto**, el donante selecciona su perfil, consulta el comprobante y abre los pagos. Desde la campaña, **Verificar en Stellar** compara el registro local con la red. **Descargar informe verificable** guarda una copia HTML con enlaces y comparación de archivos.
 
+## Impacto ambiental y social
+
+1. En **Organización → Mi proyecto → Crear plan**, define las metas pertinentes. Puedes elegir personas beneficiadas, jornadas, kilos de residuos recuperados, árboles sembrados, metros cuadrados restaurados y personas formadas. Las campañas antiguas permiten definir las metas una sola vez después de la publicación y lo indican en la ficha.
+2. En **Gestionar campaña y evidencias → Registrar resultados**, escribe el acumulado desde el inicio. Explica qué cambió y cómo se midió. Adjunta un PDF, JPG o PNG ficticio de hasta 2 MB o reutiliza un soporte de hito aprobado que documente las cifras.
+3. En **Fundación → Impacto**, revisa el archivo y el informe. Devuelve con observaciones o valida con la clave de revisión. El servidor vuelve a comprobar la huella del soporte. Validar resultados no emite pagos ni transacciones.
+4. En **Mi impacto**, el perfil con un aporte confirmado puede consultar resultados, metas, método y fecha de validación, y guardar un informe en PDF. Cada cifra corresponde a toda la campaña. El panel de Fundación suma únicamente el último acumulado validado por proyecto. No se deduplican personas entre campañas.
+
+### Ensayo con datos inventados
+
+Define metas de 40 personas, 3 jornadas y 100 kg. Envía el [primer registro](demo/Impacto-jornada-1.pdf) con 18 personas, 1 jornada y 40 kg. Valídalo en Fundación. Luego envía el [segundo registro](demo/Impacto-jornada-2.pdf) con **32 personas, 2 jornadas y 85 kg**. Mientras esté en revisión, Mi impacto conserva las primeras cifras. Al aprobarlo, se reemplazan los acumulados anteriores.
+
+Los informes se guardan en el servidor del prototipo. La vista del donante filtra los informes no validados, pero la API de la demo comparte el expediente entre los perfiles de prueba. Usa solo datos ficticios sin información personal. Stellar registra los movimientos del escrow y no acredita estos resultados sociales o ambientales.
+
 ## Certificados de donación de prueba
 
 1. En **Mi impacto**, selecciona el perfil de prueba que hizo el aporte. El comprobante se genera al confirmar el depósito. Para pedir un certificado, pulsa **Solicitar certificado** e introduce el documento ficticio indicado.

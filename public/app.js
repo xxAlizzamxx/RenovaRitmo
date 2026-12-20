@@ -875,6 +875,13 @@ async function perform(action, b) {
       localStorage.setItem("renova-donor", persona);
       render();
       break;
+    case "seeOutcomes":
+      $("#supportedResults")?.scrollIntoView({
+        behavior: matchMedia("(prefers-reduced-motion: reduce)").matches
+          ? "instant"
+          : "smooth",
+      });
+      break;
     case "setGoals":
       form(
         "Metas de impacto",
@@ -2188,12 +2195,12 @@ function impact() {
     supported = [...new Set(sent.map((x) => x.project))];
   return `<section class="center bank"><div class="line wraprow">${btn("explore", icon("arrow-left") + "Proyectos", "text")}${btn("impact", icon("refresh-cw") + "Actualizar", "text")}</div><h1>Mi impacto</h1><p>Elige un perfil ficticio para consultar sus aportes y solicitudes.</p>
  <div class="picks">${donors.map((d, i) => btn("persona:" + i, d, "chip", 'aria-pressed="' + (d === persona) + '"')).join("")}</div>
- <div class="welcomeOrg stack"><b>Aportes confirmados · Demo</b><strong class="big">${cop(sent.reduce((sum, x) => sum + x.row.amount, 0))} COP</strong><span>${sent.length} ${sent.length === 1 ? "aporte" : "aportes"} en ${supported.length} ${supported.length === 1 ? "proyecto" : "proyectos"}</span></div>
+ <div class="welcomeOrg stack"><b>Aportes confirmados · Demo</b><strong class="big">${cop(sent.reduce((sum, x) => sum + x.row.amount, 0))} COP</strong><span>${sent.length} ${sent.length === 1 ? "aporte" : "aportes"} en ${supported.length} ${supported.length === 1 ? "proyecto" : "proyectos"}</span>${supported.some((x) => validatedImpact(x)) ? btn("seeOutcomes", icon("sprout") + " Ver resultados validados", "outline") : ""}</div>
  ${list.length ? `<div class="stack"><h2>Mis movimientos</h2>${list.map(({ project: x, row: r, index }) => `<div class="box stack"><h3>${esc(x.title)}</h3>${index >= 0 ? `<div class="line wraprow"><b>${cop(r.amount)}</b>${badge("Confirmado")}</div><small>${time(x.log[index].date)} · Bogotá</small>${btn("voucher:" + x.key + "|" + r.hash, icon("receipt") + "Ver comprobante", "outline")}${certificateAction(x, r)}` : `${card(r)}${r.status === "Enviado" ? "<p>Pendiente de comprobar el depósito.</p>" : ""}${btn("pick:" + x.key, "Ir a la campaña", "text")}`}</div>`).join("")}</div>` : '<p class="hint">Aún no hay aportes asociados a este perfil.</p>'}
  ${
    supported.length
-     ? `<div class="stack"><h2>Avances de las campañas</h2><p>Las entregas se financian entre todos. Los avances corresponden a la campaña completa.</p>
- ${supported.map((x) => `<article class="box stack"><h3>${esc(x.title)}</h3>${resultsCard(x)}${milestones(x)}${btn("pick:" + x.key, "Consultar evidencias y pagos", "outline")}</article>`).join("")}</div>`
+     ? `<div class="stack" id="supportedResults"><h2>Avances de las campañas</h2><p>Las entregas se financian entre todos. Los avances corresponden a la campaña completa.</p>
+ ${supported.map((x) => `<article class="box stack"><h3>${esc(x.title)}</h3>${x.targets ? resultsCard(x) : "<small>La organización aún no ha publicado indicadores de impacto.</small>"}${milestones(x)}${btn("pick:" + x.key, "Consultar evidencias y pagos", "outline")}</article>`).join("")}</div>`
      : ""
  }
  <div class="stack">${btn("explore", "Explorar más proyectos")}</div></section>`;
