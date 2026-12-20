@@ -2,6 +2,25 @@
 
 Una organización de Barranquilla quiere que sus jornadas de reciclaje tengan música. Los tambores se retrasan, pero el parlante ya llegó. **¿Se puede pagar el sonido sin adelantar el dinero para los tambores?** En Renova Ritmo, cada entrega tiene su propio presupuesto, soporte, aprobación y pago.
 
+## Demo actual · API REST de Trustless Work
+
+[Guion y recorrido para grabar](VIDEO.md) · [Contrato REST en Testnet](https://stellar.expert/explorer/testnet/contract/CDGVZFWFEB3FLDMLTEI3ICB7ZGDI76SAOIMCUUPDCESUQDA4LNIXGF7V) · [Informe REST descargable](https://github.com/xxAlizzamxx/RenovaRitmo/raw/refs/heads/main/demo/ensayo-rest.html) · [Soportes sintéticos e identificadores](demo/ensayo-rest.json)
+
+El ensayo de Tambores para el cambio utiliza USDC de Testnet. Se depositaron 100 unidades y se pagaron los hitos en el orden 2, 1 y 3. El saldo pasó de 100 a 75, 25 y 0. El colectivo recibió 99,7 y la comisión fue 0,3. La equivalencia con pesos es ilustrativa. Los ejemplos históricos en XLM que siguen más abajo corresponden a otros contratos.
+
+- `npm start` sirve el proyecto. Con TRUSTLESS_WORK_API_KEY en .env las campañas nuevas usan REST. Sin clave, o con TRUSTLESS_WORK_REST=off, la publicación se hace directamente por RPC en XLM. Una campaña creada con USDC sigue necesitando la clave. Reinicia después de cambiar .env.
+- `/jurado-rest` muestra la reproducción guardada de USDC sin firmar. `npm run jurado` inicia otra sesión guiada en el puerto 4287. Los pasos en vivo crean movimientos de prueba. El botón de ensayo guardado muestra una ejecución anterior.
+- `npm run testnet:rest` crea un expediente aislado, prepara las cuentas, abre líneas de confianza y obtiene USDC de prueba mediante una operación de cambio limitada a 15 XLM de Testnet por USDC como máximo. Requiere Friendbot, liquidez de prueba, REST, RPC y Horizon disponibles. No envíes fondos reales. `npm run video` abre la última instancia REST cerrada en el puerto 4182.
+- `npm run verify:rest` consulta las once transacciones del ejemplo publicado por RPC y verifica el orden, las cuentas, los hashes, el contrato y las huellas. La disponibilidad del historial depende de Testnet.
+
+### Cómo se comunica con Stellar
+
+El servidor pide un XDR sin firma a [Trustless Work Testnet](https://dev.api.trustlesswork.com/docs-json) mediante `/deployer/multi-release` y las operaciones `fund-escrow`, `change-milestone-status`, `approve-milestone` y `release-milestone-funds` bajo `/escrow/multi-release/`. [El adaptador REST](lib/relay.js) comprueba la operación, cuenta, destino, comisión máxima de red y argumentos antes de firmar. El servidor de demostración envía el XDR firmado a `/helper/send-transaction`. Contrasta la confirmación usando el hash local y lee el contrato por RPC. No reenvía automáticamente si la respuesta es incierta. Verifica el hash en Stellar antes de repetir cualquier acción. Los archivos originales no se envían a Trustless Work.
+
+El ensayo usa el contrato V1 desplegado por la fábrica REST y comprueba su WASM. Se preserva el adaptador XLM de la primera demo. Ningún secreto se debe publicar en el repositorio ni en el video.
+
+## Primera demo · Historial de XLM
+
 [Video de la integración en Testnet · 1 min 19 s](https://raw.githubusercontent.com/xxAlizzamxx/RenovaRitmo/main/demo/Trustless-Work.mp4) · [Informe verificable](https://github.com/xxAlizzamxx/RenovaRitmo/raw/refs/heads/main/demo/trustless.html) · [Contrato en Stellar](https://stellar.expert/explorer/testnet/contract/CDGJOKSRQIKUGCJOMC7N7KUAZEVV3VLSH46T4EZ4TE2OZEIN5SZUKDDK)
 
 ![Campaña Tambores para el cambio en Renova Ritmo](demo/trustless.png)
@@ -52,7 +71,7 @@ Abre **Inicio → Elegir perfil**. Desde cualquier vista, el logotipo vuelve al 
 
 ## Cómo se integra Trustless Work
 
-[El adaptador](lib/trustless.js) usa el SDK de Stellar y llama directamente por Soroban RPC al [contrato oficial V1 para Testnet](https://github.com/Trustless-Work/trustlesswork-smart-contract-stellar/tree/2e30adc7fd29045c0c73631c13dedabb106685e5). Se compiló sin modificar su código y se desplegó una instancia propia como fábrica. Las direcciones y el hash del WASM se guardan en [el manifiesto](contract/trustless-testnet.json). El adaptador comprueba el hash antes de usar la interfaz de cada contrato. No requiere una clave de la API REST ni depende del indexador de Trustless Work. La aparición de estas instancias en el panel alojado de Trustless Work no está verificada.
+Para estas campañas históricas en XLM, [el adaptador](lib/trustless.js) usa el SDK de Stellar y llama directamente por Soroban RPC al [contrato oficial V1 para Testnet](https://github.com/Trustless-Work/trustlesswork-smart-contract-stellar/tree/2e30adc7fd29045c0c73631c13dedabb106685e5). Se compiló sin modificar su código y se desplegó una instancia propia como fábrica. Las direcciones y el hash del WASM se guardan en [el manifiesto](contract/trustless-testnet.json). El adaptador comprueba el hash antes de usar la interfaz de cada contrato. No requiere una clave de la API REST ni depende del indexador de Trustless Work. La aparición de estas instancias en el panel alojado de Trustless Work no está verificada.
 
 La fábrica ejecuta `tw_new_multi_release_escrow` e `initialize_escrow` en una sola transacción. Cada aporte llama a `fund_escrow` con el estado leído de la cadena. El colectivo usa `change_milestone_status`, la fundación llama a `approve_milestone` y tesorería ejecuta `release_milestone_funds`. La aplicación compara `get_escrow` y el saldo del contrato nativo de XLM antes de las operaciones. La comisión de plataforma es cero. El contrato de Testnet descuenta 30 puntos básicos y admite una dirección de comisión de prueba, para la que se creó una cuenta separada.
 
@@ -149,7 +168,7 @@ El [informe descargable](demo/ensayo-completo.html) permite comprobar en el nave
 
 ## Ensayo del Coach y el semáforo con Gemini
 
-Guarda GEMINI_API_KEY en el archivo .env local y reinicia la instancia que deba cargarlo. Nunca publiques ese archivo. TRUSTLESS_WORK_API_KEY queda reservado para REST y no interviene en las llamadas actuales al contrato de Testnet.
+Guarda GEMINI_API_KEY en el archivo .env local y reinicia la instancia que deba cargarlo. Nunca publiques ese archivo. TRUSTLESS_WORK_API_KEY permite utilizar la API REST de Testnet en las nuevas campañas.
 
 1. Ejecuta `npm run verify:gemini` para hacer tres consultas con datos ficticios. Consume cuota. Evalúa las prácticas y contrasta la factura de sonido con dos presupuestos. Exige que Gemini responda y que la discrepancia de monto active una alerta roja.
 2. Ejecuta `npm run demo:gemini` y abre [la vista de prueba](http://127.0.0.1:4181/#route). La primera carga prepara un borrador con el resultado del Coach. La tarjeta superior muestra el último ensayo guardado, incluso si vuelves a evaluar el borrador.
