@@ -129,3 +129,20 @@ Para añadir las tres campañas ficticias de conservación, turismo sostenible y
 4. Abre el comprobante desde Mi impacto o Movimientos para verificar la transacción y guardar un PDF. El comprobante de Testnet no tiene validez tributaria.
 
 El selector de perfiles de prueba es compartido y se recuerda en este navegador. No autentica a una persona. Los aportes históricos sin perfil asociado se muestran en Movimientos y no se asignan a un donante concreto. Los hitos pagados reflejan el progreso del colectivo, sin atribuir una entrega concreta al dinero de una sola persona.
+
+## Bloque 6 · Ensayo completo de Stellar Testnet
+
+El [informe descargable](demo/ensayo-completo.html) permite comprobar en el navegador las transferencias de una campaña de prueba cerrada. Los [soportes ficticios y hashes](demo/ensayo-completo.json) corresponden a este [escrow Multi-Release V1](https://stellar.expert/explorer/testnet/contract/CBBSPPCM7NPMGSTBTNMWF4IX4DURP5F4PVS6UBX36YJ5IHVL5RVDH4MY). Renova invoca el contrato de Trustless Work por Stellar RPC con el SDK. Las cuentas de prueba de organización, Fundación y Tesorería son distintas y el servidor local gestiona sus firmas.
+
+| Orden de pago | Bruto XLM | Neto XLM | Comisión XLM | Custodia restante XLM |
+| --- | ---: | ---: | ---: | ---: |
+| 2 · Sonido | 25 | 24,925 | 0,075 | 75 |
+| 1 · Tambores | 50 | 49,850 | 0,150 | 25 |
+| 3 · Jornada | 25 | 24,925 | 0,075 | 0 |
+
+- `npm run verify:flow` consulta por RPC las 11 operaciones del ensayo publicado. Comprueba el contrato, las cuentas de origen, la secuencia, las huellas de los soportes y el estado final. El historial de Testnet puede expirar.
+- `npm run testnet` crea otra instancia local en el puerto 4286 con cuentas nuevas y XLM de Friendbot. Ejecuta la API HTTP de Renova desde el registro y el sello hasta el último pago. Comprueba los cambios en los saldos del receptor y la cuenta de comisiones. No requiere Gemini. El informe y las claves de prueba quedan en la carpeta ignorada `.local/ensayo-XXXXXX`. Mantén las claves privadas fuera de Git.
+- Si la prueba se interrumpe después de confirmar el depósito, comprueba primero las transacciones en Stellar. Con el identificador de la carpeta impreso al inicio, `npm run testnet -- ensayo-XXXXXX` contrasta el estado local con la red antes de continuar. Si difieren, detiene el proceso para evitar repetir pagos.
+- El ensayo comprueba que la aplicación rechace aportes sin autorización, solicitudes reutilizadas, soportes repetidos, pagos sin aprobación y pagos duplicados. Los perfiles y documentos son sintéticos. Las pruebas no acreditan identidad real ni ejecución física del proyecto.
+
+

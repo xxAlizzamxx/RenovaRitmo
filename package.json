@@ -14,7 +14,8 @@
     "demo": "npm run seed && npm start",
     "postcontract": "node scripts/store-wasm.js",
     "verify:legacy": "node scripts/audit.js",
-    "testnet": "node scripts/testnet.js"
+    "testnet": "node scripts/testnet.js",
+    "verify:flow": "node scripts/verify-flow.js"
   },
   "dependencies": {
     "@fontsource-variable/bricolage-grotesque": "^5.3.2",
