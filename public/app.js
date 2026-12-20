@@ -123,9 +123,11 @@ async function post(data) {
 }
 const pending = () => p.steps.findIndex((x) => !x.released);
 const multi = () => p?.provider === "trustless-work-v1";
+const unit = () => (p?.asset === "USDC" ? "USDC" : "XLM");
 const xlm = (stroops) =>
   (stroops / 10000000).toLocaleString("es-CO", { maximumFractionDigits: 7 }) +
-  " XLM";
+  " " +
+  unit();
 function twSummary() {
   const fee = p.steps.reduce(
     (total, s) => total + (s.released ? s.feeStroops : 0),
@@ -831,7 +833,7 @@ async function perform(action, b) {
     case "network":
       modal(
         "Stellar Testnet",
-        "<p>Todos los movimientos usan XLM de prueba. Los valores en pesos son una escala ilustrativa fija de 1 XLM por 10.000 COP. No se mueve dinero real.</p><p>Este prototipo local permite alternar entre donante, organización y fundación. Las cuentas de demostración se firman en este servidor local. Trustless Work usa dos firmas distintas para aprobar y pagar.</p>",
+        "<p>Las campañas REST usan USDC y las anteriores usan XLM de Testnet. Cada unidad representa 10.000 COP de forma ilustrativa. No se mueve dinero real.</p><p>Este prototipo local permite alternar entre donante, organización y fundación. Las cuentas de demostración se firman en este servidor local. Trustless Work usa dos firmas distintas para aprobar y pagar.</p>",
       );
       break;
     case "projects":
@@ -996,7 +998,7 @@ async function perform(action, b) {
    )
    .join("")}</div>
  ${num("Tu aporte en pesos de prueba", "amount", i || Math.min(50000, left), left)}
- <div class="hint"><b id="xlm"></b> · Stellar Testnet<br>1 XLM de prueba equivale a $10.000 COP en esta demo. No se mueve dinero real.</div>
+ <div class="hint"><b id="xlm"></b> · Stellar Testnet<br>1 ${unit()} de prueba equivale a $10.000 COP en esta demo. No se mueve dinero real.</div>
  <small>${multi() ? "Tu aporte permanece en custodia. Se descuenta una comisión del 0,3 % en cada pago al colectivo." : "Tu aporte se protege hasta la aprobación de la evidencia."}</small>`,
         "Continuar a verificación",
       );
@@ -1176,8 +1178,8 @@ ${vision ? '<label class="choice"><input type="checkbox" name="consent">Autorizo
         "Verificación en Stellar",
         `<div>${badge(match ? "✓ El registro coincide" : "Hay diferencias", match ? "" : "warm")}</div>
   <p>Lectura directa del contrato en Stellar Testnet. Se comparan la meta, los aportes, los pagos y las huellas de evidencia.</p>
-  ${["Recaudado", "Liberado", "En custodia"].map((t, j) => `<div class="line">${t}<b>${[state.raised, state.paid, state.raised - state.paid][j] / 10000} XLM</b></div>`).join("")}
-  ${multi() ? `<b>Trustless Work · Multi-Release V1</b>${state.steps.map((m, j) => `<div class="line">Hito ${j + 1} · ${xlm(m.amount * 1000)}${badge(m.released ? "Liberado" : m.approved ? "Aprobado" : m.digest ? "Con soporte" : "Pendiente")}</div>`).join("")}<small>Comisiones pagadas · ${xlm(state.feeStroops)}</small>` : `<small>${state.proofs.length === 1 ? "1 evidencia aprobada" : state.proofs.length + " evidencias aprobadas"} · ${state.pending ? "1 en revisión" : "0 pendientes"}</small>`}
+  ${["Recaudado", "Liberado", "En custodia"].map((t, j) => `<div class="line">${t}<b>${[state.raised, state.paid, state.raised - state.paid][j] / 10000} ${unit()}</b></div>`).join("")}
+  ${multi() ? `<b>Trustless Work · Multi-Release V1 · ${p.asset === "USDC" ? "API REST" : "RPC"}</b>${state.steps.map((m, j) => `<div class="line">Hito ${j + 1} · ${xlm(m.amount * 1000)}${badge(m.released ? "Liberado" : m.approved ? "Aprobado" : m.digest ? "Con soporte" : "Pendiente")}</div>`).join("")}<small>Comisiones pagadas · ${xlm(state.feeStroops)}</small>` : `<small>${state.proofs.length === 1 ? "1 evidencia aprobada" : state.proofs.length + " evidencias aprobadas"} · ${state.pending ? "1 en revisión" : "0 pendientes"}</small>`}
   <code>${p.id}</code>${explorer(p.id, "Abrir contrato en el explorador", "contract")}`,
       );
       break;
@@ -1448,7 +1450,7 @@ init().catch((e) => (main.textContent = e.message));
 
 function journey() {
   return `<div class="hint stack"><b>1 · Prepara tu proyecto</b><p>En Mi proyecto, define la meta y reparte el presupuesto entre entregables. Completa los tres módulos. Reciclando Sonrisas concede el sello en la app de prueba.</p>
-<b>2 · Publica y recibe aportes</b><p>Al publicar una campaña nueva, Trustless Work crea un contrato en Stellar con el monto de cada hito. Los aportes en XLM de prueba quedan en custodia.</p>
+<b>2 · Publica y recibe aportes</b><p>Al publicar una campaña nueva, Trustless Work crea un contrato en Stellar con el monto de cada hito. Los aportes de prueba quedan en custodia.</p>
 <b>3 · Demuestra la entrega</b><p>Sube el soporte en Hitos y evidencias. El archivo queda en este equipo. Stellar registra su huella para detectar cambios. La fundación revisa si cumple.</p>
 <b>4 · Libera cada pago</b><p>En las nuevas campañas, la fundación aprueba y tesorería firma por separado. Alcanzar la meta no paga automáticamente. Consulta cada transacción en Movimientos.</p><b>¿Qué acredita Stellar?</b><p>Permite rastrear las operaciones de las cuentas. Esta demo usa perfiles ficticios y origen declarado. No verifica identidades reales.</p></div>`;
 }

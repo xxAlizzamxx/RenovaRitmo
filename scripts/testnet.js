@@ -5,8 +5,18 @@ import { createHash } from "node:crypto";
 import { mkdirSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { once } from "node:events";
+import { usdc } from "../lib/relay.js";
 import { rpc, xdr, Keypair } from "@stellar/stellar-sdk";
 
+if (process.argv.includes("--rest")) {
+  process.loadEnvFile(".env");
+  assert.ok(
+    process.env.TRUSTLESS_WORK_API_KEY?.trim(),
+    "Falta TRUSTLESS_WORK_API_KEY",
+  );
+  process.env.TRUSTLESS_WORK_REST = "on";
+  process.argv.splice(process.argv.indexOf("--rest"), 1);
+}
 mkdirSync(".local", { recursive: true });
 const resume = process.argv[2];
 if (resume) assert.match(resume, /^ensayo-[A-Za-z0-9]{6}$/);
@@ -25,17 +35,25 @@ const rpcServer = new rpc.Server("https://soroban-testnet.stellar.org", {
 });
 async function balances(...addresses) {
   const keys = addresses.map((a) =>
-    xdr.LedgerKey.account(
-      new xdr.LedgerKeyAccount({
-        accountId: Keypair.fromPublicKey(a).xdrAccountId(),
-      }),
-    ),
+    p.asset === "USDC"
+      ? xdr.LedgerKey.trustline(
+          new xdr.LedgerKeyTrustLine({
+            accountId: Keypair.fromPublicKey(a).xdrAccountId(),
+            asset: usdc.toTrustLineXDRObject(),
+          }),
+        )
+      : xdr.LedgerKey.account(
+          new xdr.LedgerKeyAccount({
+            accountId: Keypair.fromPublicKey(a).xdrAccountId(),
+          }),
+        ),
   );
   const { entries } = await rpcServer.getLedgerEntries(...keys);
   return keys.map((k) =>
     BigInt(
-      entries.find((e) => e.key.toXDR("hex") === k.toXDR("hex")).val.account
-        .balance,
+      entries.find((e) => e.key.toXDR("hex") === k.toXDR("hex")).val[
+        p.asset === "USDC" ? "trustLine" : "account"
+      ].balance,
     ),
   );
 }
@@ -49,6 +67,7 @@ if (guided)
 function snapshot(stage) {
   return {
     stage,
+    asset: p.asset,
     id: p.id,
     raised: p.raised,
     paid: p.paid,
@@ -100,7 +119,11 @@ async function check(raised, paid) {
   assert.ok(match, error || "El contrato difiere de la aplicación");
   assert.equal(state.raised, raised);
   assert.equal(state.paid, paid);
-  console.log("Verificado en Stellar · custodia XLM", (raised - paid) / 10000);
+  console.log(
+    "Verificado en Stellar · custodia",
+    p.asset || "XLM",
+    (raised - paid) / 10000,
+  );
   return state;
 }
 const sha = (bytes) => createHash("sha256").update(bytes).digest("hex");
@@ -109,6 +132,7 @@ try {
     signal: AbortSignal.timeout(12000),
   });
   assert.ok(start.toString().includes(origin));
+  child.stdout.on("data", (chunk) => process.stdout.write(chunk));
   const pin = readFileSync(dir + "/.local/revision.txt", "utf8").trim();
   const { sample, projects } = await (await fetch(origin + "/api")).json();
   if (resume) {
@@ -155,6 +179,7 @@ try {
     await pause(2);
     await post("publish");
     assert.equal(p.provider, "trustless-work-v1");
+    if (process.env.TRUSTLESS_WORK_REST === "on") assert.equal(p.asset, "USDC");
     assert.notEqual(p.approver, p.releaseSigner);
     console.log("Contrato", p.id);
     await check(0, 0);
@@ -237,14 +262,33 @@ try {
     assert.ok(after.steps[index].released);
     const [net, fee] = await balances(...accounts);
     assert.equal(net - before, BigInt(h.amount) * 997n);
-    assert.equal(fee - feeBefore, BigInt(h.amount) * 3n);
+    // En REST la cuenta de comisiones es compartida. Aislar esta transferencia.
+    let commission = fee - feeBefore;
+    if (p.asset === "USDC") {
+      const url =
+        "https://horizon-testnet.stellar.org/transactions/" +
+        p.steps[index].released +
+        "/operations";
+      const record = (
+        await (await fetch(url, { signal: AbortSignal.timeout(20000) })).json()
+      )._embedded.records[0];
+      const movement = record.asset_balance_changes.find(
+        (m) =>
+          m.to === p.feeAddress &&
+          m.from === p.id &&
+          m.asset_code === "USDC" &&
+          m.asset_issuer === usdc.getIssuer(),
+      );
+      commission = BigInt(movement.amount.replace(".", ""));
+    }
+    assert.equal(commission, BigInt(h.amount) * 3n);
     console.log(
       "Hito",
       index + 1,
       "neto",
       Number(net - before) / 1e7,
       "comisión",
-      Number(fee - feeBefore) / 1e7,
+      Number(commission) / 1e7,
     );
     await post("release", args, /disponible/);
     if (index !== 2) await pause(stage + 2);

@@ -1,5 +1,6 @@
 // Self-contained verifier for a point-in-time report. No wallet or local server required.
 function verifyReport() {
+  const unit = document.querySelector("#check").dataset.unit;
   const hex = (bytes) =>
     Array.from(new Uint8Array(bytes), (n) =>
       n.toString(16).padStart(2, "0"),
@@ -106,7 +107,14 @@ function verifyReport() {
           if (
             !moves?.length ||
             moves.some(
-              (m) => m.asset_type !== "native" || m.type !== "transfer",
+              (m) =>
+                m.type !== "transfer" ||
+                (unit === "USDC"
+                  ? m.asset_type !== "credit_alphanum4" ||
+                    m.asset_code !== "USDC" ||
+                    m.asset_issuer !==
+                      "GBBD47IF6LWK7P7MDEVSCWR7DPUWV3NY3DTQEVFL4NAT4AQH3ZLLFLA5"
+                  : m.asset_type !== "native"),
             )
           )
             throw Error("invalid");
@@ -196,9 +204,13 @@ function verifyReport() {
       result.textContent =
         "✓ Stellar confirmó los movimientos incluidos. Entraron " +
         raised / 10000 +
-        " XLM y se liberaron " +
+        " " +
+        unit +
+        " y se liberaron " +
         paid / 10000 +
-        " XLM.";
+        " " +
+        unit +
+        ".";
     } catch (e) {
       result.className = "bad";
       result.textContent =
@@ -213,6 +225,7 @@ function verifyReport() {
   };
 }
 export function report(p) {
+  const unit = p.asset === "USDC" ? "USDC" : "XLM";
   const esc = (v) =>
     String(v)
       .replaceAll("&", "&amp;")
@@ -240,7 +253,7 @@ export function report(p) {
    <p>${esc(s.deliverable)}</p>
    ${
      s.released
-       ? `${multi ? `<div class="line">${tx(s.submitted, "Evidencia")}${tx(s.approved, "Aprobación")}</div><p>Neto al colectivo · ${(s.amount * 997) / 1e7} XLM. Comisión · ${(s.amount * 3) / 1e7} XLM.</p>` : ""}${tx(s.released, "Ver pago en Stellar")}<p>Huella SHA-256 aprobada</p><code>${esc(s.digest)}</code>
+       ? `${multi ? `<div class="line">${tx(s.submitted, "Evidencia")}${tx(s.approved, "Aprobación")}</div><p>Neto al colectivo · ${(s.amount * 997) / 1e7} ${unit}. Comisión · ${(s.amount * 3) / 1e7} ${unit}.</p>` : ""}${tx(s.released, "Ver pago en Stellar")}<p>Huella SHA-256 aprobada</p><code>${esc(s.digest)}</code>
    <label>Comparar un archivo con la huella<input type="file" data-proof="${esc(s.digest)}"></label>
    <small>El archivo se analiza en tu dispositivo. Su contenido permanece aquí.</small><output></output>`
        : ""
@@ -284,9 +297,9 @@ export function report(p) {
   <small>${esc(p.name)} · ${date(Date.now())} · Bogotá</small>
   <h1>${esc(p.title)}</h1><p>${esc(p.story)}</p>
   <article><div class="line">${["Recaudado", "Liberado", "En custodia"].map((v, i) => `<div>${v}<strong>${money([p.raised, p.paid, p.raised - p.paid][i])}</strong></div>`).join("")}</div>
-  ${multi ? `<b>Trustless Work · Multi-Release V1</b><p>El monto liberado incluye la comisión de prueba del 0,3 %. Neto recibido · ${(p.paid * 997) / 1e7} XLM.</p>` : ""}
-  <p>Valores ilustrativos en COP. Cada XLM de prueba representa 10.000 COP.</p>
-  <button id="check" data-provider="${esc(p.provider || "renova")}" data-raised="${p.raised}" data-paid="${p.paid}">Verificar movimientos en Stellar</button>
+  ${multi ? `<b>Trustless Work · Multi-Release V1</b><p>El monto liberado incluye la comisión de prueba del 0,3 %. Neto recibido · ${(p.paid * 997) / 1e7} ${unit}.</p>` : ""}
+  <p>Valores ilustrativos en COP. Cada ${unit} de prueba representa 10.000 COP.</p>
+  <button id="check" data-unit="${unit}" data-provider="${esc(p.provider || "renova")}" data-raised="${p.raised}" data-paid="${p.paid}">Verificar movimientos en Stellar</button>
   <output id="result" role="status"></output>
   <p>Este informe refleja la fecha de descarga. La consulta contrasta los aportes, pagos y huellas de aprobación incluidos con el historial de Stellar.</p>
   <a href="https://stellar.expert/explorer/testnet/contract/${esc(p.id)}" target="_blank" rel="noreferrer">Abrir contrato ↗</a><code id="contract">${esc(p.id)}</code></article>
