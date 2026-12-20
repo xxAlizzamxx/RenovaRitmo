@@ -47,3 +47,30 @@ test("Separa tareas de sello, evidencia y firma al vencer un aporte", () => {
   assert.ok(sections.gifts.some((r) => r.status === "Vencido"));
   assert.equal(portfolio([]).held, 0);
 });
+
+test("Ordena depósitos ISO y solicitudes numéricas por fecha sin perder prioridad", () => {
+  const { sections } = portfolio(
+    [
+      {
+        ...project,
+        log: [
+          { donation: true, date: "2026-01-01T00:00:00Z", hash: "old" },
+          { donation: true, date: "2026-01-03T00:00:00Z", hash: "new" },
+        ],
+        requests: [
+          { id: "review", status: "Pendiente", date: 1 },
+          {
+            id: "other",
+            status: "Rechazado",
+            date: Date.parse("2026-01-02T00:00:00Z"),
+          },
+        ],
+      },
+    ],
+    10,
+  );
+  assert.deepEqual(
+    sections.gifts.map((r) => r.ref),
+    ["req-review", "tx-new", "req-other", "tx-old"],
+  );
+});

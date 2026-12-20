@@ -113,7 +113,9 @@ export function portfolio(projects, now = Date.now()) {
         );
     });
   }
-  sections.gifts.sort((a, b) => b.detail.date - a.detail.date);
+  sections.gifts.sort(
+    (a, b) => new Date(b.detail.date) - new Date(a.detail.date),
+  );
   for (const list of Object.values(sections))
     list.sort((a, b) => Number(!!b.task) - Number(!!a.task));
   return {

@@ -349,7 +349,7 @@ function classroom() {
    .map((intro, i) => {
      const w = p.work?.[i];
      return `<div class="practice stack"><div class="line wraprow"><h3>${icon(["megaphone", "clipboard-list", "calculator"][i])} ${lessons[i][0]}</h3>
- ${q && !p.sealed && !p.requested ? btn("lesson:" + i, w ? "Mejorar" : "Practicar", "outline") : badge(w ? "Completado" : "Pendiente")}</div>
+ ${page === "route" && q && !p.sealed && !p.requested ? btn("lesson:" + i, w ? "Mejorar" : "Practicar", "outline") : badge(w ? "Completado" : "Pendiente")}</div>
  <p>${w ? (i === 0 ? esc(w.audience) + " · " + esc(w.message) : i === 1 ? esc(q.steps[w.step].title) + " · " + esc(w.proof) : cop(w.balance) + " en custodia · " + esc(w.record)) : intro}</p></div>`;
    })
    .join("")}${coachCard()}</section>`;
@@ -436,6 +436,8 @@ function panelRow(r, task = false) {
         ? d
         : x.title +
           " · " +
+          x.name +
+          " · " +
           (r.area === "gifts" ? time(d.date) : "Hito " + (Number(r.ref) + 1));
   const amount = r.area === "campaigns" ? x.raised : d?.amount;
   return btn(
@@ -456,7 +458,7 @@ function dashboardSummary({ sections, tasks, raised, paid, held, review }) {
   ];
   const active = sections.campaigns.filter((r) => r.status === "En recaudo");
   return `<div class="stats">${stats.map(([label, value, hint, symbol, area]) => btn("panel:" + area, `<span>${icon(symbol)} ${label}</span><strong>${cop(value)}</strong><span>${hint}</span>`, "metric")).join("")}</div>
- <div class="deskGrid"><section class="box stack"><div class="line"><h2>Por atender</h2>${badge(tasks.length + " pendientes", "warm")}</div>
+ <div class="deskGrid"><section class="box stack"><div class="line"><h2>Por atender</h2>${badge(tasks.length === 1 ? "1 pendiente" : tasks.length + " pendientes", "warm")}</div>
  ${tasks.map((r) => panelRow(r, true)).join("") || "<p>Estás al día. Aquí aparecerán las próximas revisiones y firmas.</p>"}
  </section><section class="box stack"><div class="line"><h2>Campañas</h2>${btn("panel:campaigns", "Ver todas", "text mini")}</div>
  <small>${active.length} en recaudo · ${sections.campaigns.length} publicadas</small>
@@ -470,7 +472,7 @@ function dashboardSummary({ sections, tasks, raised, paid, held, review }) {
      .slice(0, 4)
      .map(
        (r) =>
-         `<button class="meterLink" data-a="panel:${panelLink(r)}"><span class="line">${esc(r.title)}<b>${percent(r.project.raised, r.project.goal)}%</b></span><progress value="${r.project.raised}" max="${r.project.goal}"></progress></button>`,
+         `<button class="meterLink" data-a="panel:${panelLink(r)}"><span class="line"><span>${esc(r.title)}<small style="display:block;font-weight:500">${esc(r.project.name)}</small></span><b>${percent(r.project.raised, r.project.goal)}%</b></span><progress value="${r.project.raised}" max="${r.project.goal}"></progress></button>`,
      )
      .join("") || "<p>Sin campañas en recaudo.</p>"
  }</section></div>
@@ -483,12 +485,13 @@ function dashboardSummary({ sections, tasks, raised, paid, held, review }) {
      .join("") || "<p>Aún no se han recibido aportes.</p>"
  }</section>`;
 }
+const recordCount = (n) => (n === 1 ? "1 registro" : n + " registros");
 function panelList(area, rows) {
   const states = [...new Set(rows.map((r) => r.status))];
   return `<section class="box stack"><div class="line wraprow"><h2>${areas[area][0]}</h2>
  <div class="panelFilters"><input id="panelQuery" type="search" placeholder="Buscar en ${areas[area][0].toLowerCase()}" aria-label="Buscar registros">
  <select id="panelState" aria-label="Filtrar por estado"><option value="">Todos los estados</option>${states.map((s) => `<option>${esc(s)}</option>`).join("")}</select></div></div>
- <small id="matches" aria-live="polite">${rows.length ? rows.length + " registros" : "Todavía no hay registros en esta sección."}</small>
+ <small id="matches" aria-live="polite">${rows.length ? recordCount(rows.length) : "Todavía no hay registros en esta sección."}</small>
  ${rows.map((r) => panelRow(r)).join("")}</section>`;
 }
 main.addEventListener("input", (e) => {
@@ -509,7 +512,7 @@ main.addEventListener("input", (e) => {
     if (!row.hidden) count++;
   }
   $("#matches").textContent = count
-    ? count + " registros"
+    ? recordCount(count)
     : "Sin coincidencias. Prueba con otro nombre o estado.";
 });
 function detailBody(r) {
@@ -518,7 +521,7 @@ function detailBody(r) {
   switch (r.area) {
     case "orgs":
       if (p.requested && !p.sealed) return application();
-      return `<section class="box stack">${bio()}${p.feedback ? "<p>" + esc(p.feedback) + "</p>" : ""}${p.id ? btn("panel:campaigns/" + p.key, "Ver campaña") : outlinePlan() || "<p>Sin plan publicado.</p>"}</section>${p.org ? documents(true) : ""}${p.work ? classroom() : ""}`;
+      return `<section class="box stack">${bio()}${p.feedback ? "<p>" + esc(p.feedback) + "</p>" : ""}${p.id ? btn("panel:campaigns/" + p.key, "Ver campaña") : outlinePlan() || "<p>Sin plan publicado.</p>"}</section>${p.org ? documents(true) : ""}${p.work && p.plan ? classroom() : ""}`;
     case "campaigns":
       return `<div class="box stack"><p>${esc(p.story)}</p>${milestones(p)}${btn("panel:orgs/" + p.key, esc(p.name) + " · Ver organización", "text")}</div>${balance()}<h2>Hitos y entregables</h2>${p.steps.map((h, j) => `<section class="box stack"><h3>${j + 1}. ${esc(h.title)} · ${cop(h.amount)}</h3><p>${esc(h.deliverable)}</p>${h.digest || h.note ? btn("panel:proofs/" + p.key + "/" + j, "Ver evidencia", "outline") : badge("Sin evidencia", "gray")}</section>`).join("")}<h2>Operaciones</h2>${historyView()}`;
     case "gifts": {
@@ -1041,7 +1044,7 @@ async function perform(action, b) {
  <div><small>Identificador de la transacción</small><code>${esc(e.hash)}</code></div>
  <div class="line wraprow">${btn("copy:" + i, icon("copy") + "Copiar", "text mini")}${explorer(e.hash, "Verificar depósito")}</div>
  <a class="printLink" href="https://stellar.expert/explorer/testnet/tx/${e.hash}" target="_blank" rel="noopener">Comprobar el depósito en Stellar</a><small>Este comprobante acredita un depósito en la red de pruebas. Sin valor monetario ni tributario.</small></div>
- </article>${btn("print", icon("printer") + "Imprimir o guardar PDF")}${btn("impact", "Mi impacto", "text")}${btn("history", "Movimientos del proyecto", "text")}`,
+ </article>${btn("print", icon("printer") + "Imprimir o guardar PDF")}${page === "foundation" ? btn("panel:gifts", "Ver donaciones", "text") : btn("impact", "Mi impacto", "text")}${btn("history", "Movimientos del proyecto", "text")}`,
       );
       break;
     }
