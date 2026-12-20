@@ -57,3 +57,21 @@ export function contributions(projects, profile) {
   }
   return list.sort((a, b) => b.row.date - a.row.date);
 }
+
+// Escala ilustrativa del ensayo. Las cuentas se hacen en unidades enteras
+// del activo de Testnet antes de presentar el equivalente en COP.
+export function payout(gross) {
+  if (!Number.isSafeInteger(gross) || gross < 0 || gross > 10000000)
+    throw RangeError("Monto fuera del presupuesto de prueba.");
+  const grossStroops = gross * 1000;
+  const feeStroops = gross * 3;
+  const netStroops = grossStroops - feeStroops;
+  return {
+    grossStroops,
+    feeStroops,
+    netStroops,
+    fee: feeStroops / 1000,
+    net: netStroops / 1000,
+    grossForNet: Math.ceil(grossStroops / 997),
+  };
+}

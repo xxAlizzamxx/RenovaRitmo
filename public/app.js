@@ -1,5 +1,6 @@
 import { portfolio, giftStatus } from "./panel.js";
 import {
+  payout,
   categories,
   category,
   percent,
@@ -134,6 +135,36 @@ const xlm = (stroops) =>
   (stroops / 10000000).toLocaleString("es-CO", { maximumFractionDigits: 7 }) +
   " " +
   unit();
+function netLine(gross) {
+  if (!Number.isSafeInteger(gross) || gross <= 0 || gross > 10000000) return "";
+  const { fee, net } = payout(gross);
+  return "Comisión " + cop(fee) + " · Neto " + cop(net) + " COP";
+}
+function forecast(goal, planning = false) {
+  if (!Number.isSafeInteger(goal) || goal <= 0 || goal > 10000000) return "";
+  const { fee, net, grossForNet } = payout(goal);
+  return (
+    '<section class="netPlan stack"><b>Si se pagan todos los hitos</b><div class="line wraprow">Meta bruta<strong>' +
+    cop(goal) +
+    ' COP</strong></div><div class="line wraprow">Comisión del 0,3 %<strong>− ' +
+    cop(fee) +
+    '</strong></div><div class="line wraprow">Neto para la organización<strong>' +
+    cop(net) +
+    " COP</strong></div><small>La comisión se descuenta al pagar cada hito. Valores ilustrativos de Testnet. Las tarifas de red en XLM van por separado.</small>" +
+    (planning
+      ? "<small>" +
+        (grossForNet <= 10000000
+          ? "Para recibir al menos " +
+            cop(goal) +
+            " netos, ajusta la meta bruta a " +
+            cop(grossForNet) +
+            " y distribuye ese total entre los hitos."
+          : "Para recibir esa cifra neta haría falta superar el tope de la demo.") +
+        "</small>"
+      : "") +
+    "</section>"
+  );
+}
 function twSummary() {
   const fee = p.steps.reduce(
     (total, s) => total + (s.released ? s.feeStroops : 0),
@@ -141,8 +172,8 @@ function twSummary() {
   );
   return `<div class="stack tw">
  <b>Trustless Work · Multi-Release V1</b>
- <div class="line">Neto al colectivo <strong>${xlm(p.paid * 1000 - fee)}</strong></div>
- <div class="line">Comisión del 0,3 % <strong>${xlm(fee)}</strong></div>
+ <div class="line">Neto recibido <strong>${cop((p.paid * 1000 - fee) / 1000)} COP · ${xlm(p.paid * 1000 - fee)}</strong></div>
+ <div class="line">Comisión pagada (0,3 %) <strong>${cop(fee / 1000)} COP · ${xlm(fee)}</strong></div>
  <small>La comisión se descuenta del monto bruto de cada pago en Testnet.</small></div>`;
 }
 function step(s, i) {
@@ -196,7 +227,7 @@ function balance() {
  <div class="pool" role="img" aria-label="${percent(p.paid, p.goal)}% de la meta liberado, ${percent(p.raised - p.paid, p.goal)}% en custodia"><i style="width:${(100 * p.paid) / p.goal}%"></i><i style="width:${(100 * (p.raised - p.paid)) / p.goal}%"></i></div><div class="line"><span class="dot missing">Falta recaudar</span><strong>${cop(p.goal - p.raised)}</strong></div><div class="line">Recaudado<strong>${cop(p.raised)}</strong></div>
  <div class="line"><span class="dot paid">${multi() ? "Liberado bruto" : "Liberado"}</span><strong>${cop(p.paid)}</strong></div><hr>
  <div class="line"><b class="dot held">En custodia</b><strong>${cop(p.raised - p.paid)} COP</strong></div>
- ${multi() ? `<details class="technical"><summary>Comisión y monto recibido ${icon("chevron-down")}</summary>${twSummary()}</details>` : ""}
+ ${multi() ? (p.paid < p.goal ? forecast(p.goal) : "") + (p.paid ? twSummary() : "") : ""}
  ${btn("verify", icon("scan-line") + "Verificar en Stellar", "outline")}
  <a class="mini" style="justify-content:center" href="${showcase ? "./informe.html" : "/report?key=" + p.key}" download>${icon("download")}Descargar informe verificable</a>
  </aside>`;
@@ -286,7 +317,7 @@ function bio() {
 function outlinePlan() {
   const q = p.plan;
   return q
-    ? `<h3>${esc(q.title)}</h3><p>${esc(q.story)}</p><strong>Meta · ${cop(q.goal)} COP</strong>${q.steps.map((s, i) => `<div class="hint"><b>${i + 1}. ${esc(s.title)} · ${cop(s.amount)}</b><p>${esc(s.deliverable)}</p></div>`).join("")}`
+    ? `<h3>${esc(q.title)}</h3><p>${esc(q.story)}</p>${!p.id || multi() ? forecast(q.goal) : "<strong>Meta · " + cop(q.goal) + " COP</strong>"}${q.steps.map((s, i) => `<div class="hint"><b>${i + 1}. ${esc(s.title)} · ${cop(s.amount)}</b><p>${esc(s.deliverable)}</p>${!p.id || multi() ? "<small>" + netLine(s.amount) + "</small>" : ""}</div>`).join("")}`
     : "";
 }
 function documents(admin = false) {
@@ -724,7 +755,7 @@ function form(title, action, content, label) {
   );
 }
 function milestone(s = {}) {
-  return `<div class="hint stack budget">${field("Nombre del hito", "titleStep", s.title)}${num("Presupuesto en COP", "cost", esc(s.amount || ""))}${field("Entregable verificable", "deliverable", s.deliverable, 220)}${btn("remove", "Quitar hito", "text mini")}</div>`;
+  return `<div class="hint stack budget">${field("Nombre del hito", "titleStep", s.title)}${num("Presupuesto bruto en COP", "cost", esc(s.amount || ""))}<small class="netStep"></small>${field("Entregable verificable", "deliverable", s.deliverable, 220)}${btn("remove", "Quitar hito", "text mini")}</div>`;
 }
 const proofUrl = (hex) =>
   showcase ? "./proof/" + hex + ".txt" : "/proof/" + hex;
@@ -1093,13 +1124,13 @@ async function perform(action, b) {
             : "") +
           field("Título", "title", d.title) +
           area("Historia", "story", d.story, 360) +
-          num("Meta en COP", "goal", esc(d.goal || "")) +
+          num("Meta bruta en COP", "goal", esc(d.goal || "")) +
           '<h3>Hitos de pago</h3><div class="stack" id="steps">' +
           d.steps.map(milestone).join("") +
           "</div>" +
           btn("add", icon("plus") + "Añadir hito", "outline") +
           '<output class="hint" id="total"></output>' +
-          "<small>Trustless Work Multi-Release V1 · Cada hito se aprueba y paga por separado. El contrato descuenta un 0,3 % al liberar fondos de prueba.</small>",
+          '<div id="netPreview" aria-live="polite"></div>',
         p.sealed ? "Publicar en Stellar Testnet" : "Guardar plan y practicar",
       );
       updatePlan();
@@ -1258,9 +1289,9 @@ ${vision ? '<label class="choice"><input type="checkbox" name="consent">Autorizo
         "Liberar pago",
         `<p>Hito ${i + 1} · ${esc(s.title)}</p>
    <div class="line">Salida del escrow <b>${xlm(s.amount * 1000)}</b></div>
-   <div class="line">Comisión del 0,3 % <b>${xlm(s.amount * 3)}</b></div>
-   <div class="line">Neto al colectivo <b>${xlm(s.amount * 997)}</b></div>
-   ${btn("signPayment:" + i, "Firmar pago en Testnet")}`,
+   <div class="line">Comisión del 0,3 % <b>${xlm(payout(s.amount).feeStroops)}</b></div>
+   <div class="line">Neto al colectivo <b>${xlm(payout(s.amount).netStroops)}</b></div>
+   <small>${netLine(s.amount)} · Valores ilustrativos</small>${btn("signPayment:" + i, "Firmar pago en Testnet")}`,
       );
       break;
     case "signApproval":
@@ -1629,6 +1660,9 @@ function updatePlan() {
     form.querySelector('[data-a="sample"]')?.remove();
   const { title, story, goal } = Object.fromEntries(new FormData(form));
   const steps = Array.from(form.querySelectorAll(".budget"), (row, i) => {
+    row.querySelector(".netStep").textContent = netLine(
+      Number(row.querySelector("[name=cost]").value),
+    );
     row.querySelector("button").hidden = $("#steps").children.length === 1;
     return {
       title: row.querySelector("[name=titleStep]").value,
@@ -1637,6 +1671,7 @@ function updatePlan() {
     };
   });
   const diff = Number(goal) - steps.reduce((n, s) => n + Number(s.amount), 0);
+  $("#netPreview").innerHTML = forecast(Number(goal), true);
   $("#total").textContent = !goal
     ? "Introduce tu meta en pesos"
     : diff > 0

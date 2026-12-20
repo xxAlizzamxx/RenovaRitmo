@@ -2414,3 +2414,27 @@ dialog input[type="file"]::file-selector-button {
     transition: none !important;
   }
 }
+
+.netPlan {
+  padding: 16px;
+  border-radius: 16px;
+  background: #f1f7ee;
+  border: 1px solid #cde3d6;
+  color: #103d31;
+  gap: 9px;
+}
+.netPlan .line:last-of-type {
+  border-top: 1px solid #c2dbce;
+  padding-top: 10px;
+  color: #056341;
+  font-weight: 700;
+}
+.netStep {
+  color: var(--green);
+  font-weight: 600;
+}
+@media print {
+  .netPlan {
+    break-inside: avoid;
+  }
+}
