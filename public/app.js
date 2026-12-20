@@ -452,6 +452,7 @@ const areas = {
   orgs: ["Organizaciones", "users-round"],
   campaigns: ["Campañas", "megaphone"],
   gifts: ["Donaciones", "heart"],
+  ...(!showcase ? { certificates: ["Certificados", "file-check-2"] } : {}),
   proofs: ["Evidencias", "file-check-2"],
   payments: ["Pagos", "landmark"],
 };
@@ -469,7 +470,11 @@ function panelRow(r, task = false) {
           " · " +
           x.name +
           " · " +
-          (r.area === "gifts" ? time(d.date) : "Hito " + (Number(r.ref) + 1));
+          (r.area === "certificates"
+            ? d.certificate.number || time(d.certificate.requested)
+            : r.area === "gifts"
+              ? time(d.date)
+              : "Hito " + (Number(r.ref) + 1));
   const amount = r.area === "campaigns" ? x.raised : d?.amount;
   return btn(
     "panel:" + panelLink(r),
@@ -555,6 +560,46 @@ function detailBody(r) {
       return `<section class="box stack">${bio()}${p.feedback ? "<p>" + esc(p.feedback) + "</p>" : ""}${p.id ? btn("panel:campaigns/" + p.key, "Ver campaña") : outlinePlan() || "<p>Sin plan publicado.</p>"}</section>${p.org ? documents(true) : ""}${p.work && p.plan ? classroom() : ""}`;
     case "campaigns":
       return `<div class="box stack"><p>${esc(p.story)}</p>${milestones(p)}${btn("panel:orgs/" + p.key, esc(p.name) + " · Ver organización", "text")}</div>${balance()}<h2>Hitos y entregables</h2>${p.steps.map((h, j) => `<section class="box stack"><h3>${j + 1}. ${esc(h.title)} · ${cop(h.amount)}</h3><p>${esc(h.deliverable)}</p>${h.digest || h.note ? btn("panel:proofs/" + p.key + "/" + j, "Ver evidencia", "outline") : badge("Sin evidencia", "gray")}</section>`).join("")}<h2>Operaciones</h2>${historyView()}`;
+    case "certificates": {
+      const c = s.certificate;
+      const event = p.log.find((e) => e.donation && e.hash === s.hash);
+      return (
+        '<section class="box stack"><h3>Solicitud de certificado</h3><p>Solicitado el ' +
+        time(c.requested) +
+        " · Bogotá</p><strong>" +
+        cop(s.amount) +
+        " COP de prueba · " +
+        xlm(s.amount * 1000) +
+        "</strong><p>Depósito del " +
+        time(event.date) +
+        "</p><code>" +
+        esc(s.hash) +
+        "</code>" +
+        explorer(s.hash, "Contrastar depósito en Stellar") +
+        c.history
+          .map(
+            (item) =>
+              '<p class="hint">Devuelto el ' +
+              time(item.reviewed) +
+              " · " +
+              esc(item.reason) +
+              "</p>",
+          )
+          .join("") +
+        (c.status === "Pendiente"
+          ? "<small>Comprueba el titular, monto y referencia antes de emitir. Esta acción no mueve fondos.</small>" +
+            btn("issue:" + s.id, "Revisar y emitir") +
+            btn(
+              "returnCertificate:" + s.id,
+              "Devolver con observaciones",
+              "outline",
+            )
+          : c.status === "Emitido"
+            ? certificateAction(p, s)
+            : "<p>Esperando una nueva solicitud del donante.</p>") +
+        "</section>"
+      );
+    }
     case "gifts": {
       const confirmed = r.status === "Confirmado";
       const req = confirmed
@@ -791,6 +836,64 @@ async function perform(action, b) {
       localStorage.setItem("renova-donor", persona);
       render();
       break;
+    case "askCertificate":
+    case "certificate": {
+      const [key, id] = k.split("|");
+      p = projects.find((x) => x.key === key);
+      const row = p.requests.find((r) => r.id === id);
+      if (a === "certificate") {
+        showCertificate(row.certificate);
+        break;
+      }
+      const code = row.profile === "Luna · Persona" ? "DEMO-101" : "DEMO-202";
+      form(
+        "Solicitar certificado",
+        "askCertificate:" + id,
+        "<p>" +
+          esc(row.profile) +
+          " · " +
+          cop(row.amount) +
+          " COP</p><b>" +
+          esc(p.title) +
+          "</b><p>La Fundación recibirá el aporte para revisión. El certificado es de prueba y no tiene validez tributaria.</p><label>Documento ficticio · escribe " +
+          code +
+          '<input name="code" required autocomplete="off"></label>',
+        "Enviar solicitud",
+      );
+      break;
+    }
+    case "issue":
+    case "returnCertificate": {
+      const row = p.requests.find((r) => r.id === k),
+        issue = a === "issue";
+      form(
+        issue ? "Confirmar emisión" : "Devolver solicitud",
+        "reviewCertificate:" + k,
+        "<p>" +
+          esc(row.profile) +
+          " · " +
+          cop(row.amount) +
+          " COP · " +
+          esc(p.title) +
+          "</p>" +
+          '<input type="hidden" name="requested" value="' +
+          row.certificate.requested +
+          '"><input type="hidden" name="decision" value="' +
+          (issue ? "Emitir" : "Devolver") +
+          '">' +
+          (issue
+            ? "<p>Se asignará un número único. La emisión de prueba no se puede repetir.</p>"
+            : area(
+                "Motivo para el donante · mínimo 8 caracteres",
+                "reason",
+                "",
+                180,
+              )) +
+          localPin,
+        issue ? "Emitir certificado" : "Enviar observaciones",
+      );
+      break;
+    }
     case "voucher": {
       const [key, hash] = k.split("|");
       p = projects.find((x) => x.key === key);
@@ -1094,7 +1197,19 @@ async function perform(action, b) {
  <div><small>Identificador de la transacción</small><code>${esc(e.hash)}</code></div>
  <div class="line wraprow">${btn("copy:" + i, icon("copy") + "Copiar", "text mini")}${explorer(e.hash, "Verificar depósito")}</div>
  <a class="printLink" href="https://stellar.expert/explorer/testnet/tx/${e.hash}" target="_blank" rel="noopener">Comprobar el depósito en Stellar</a><small>Este comprobante acredita un depósito en la red de pruebas. Sin valor monetario ni tributario.</small></div>
- </article>${btn("print", icon("printer") + "Imprimir o guardar PDF")}${page === "foundation" ? btn("panel:gifts", "Ver donaciones", "text") : btn("impact", "Mi impacto", "text")}${btn("history", "Movimientos del proyecto", "text")}`,
+ </article>${btn("print", icon("printer") + "Imprimir o guardar PDF")}${
+   page === "foundation"
+     ? ""
+     : certificateAction(
+         p,
+         p.requests?.find(
+           (row) =>
+             row.status === "Enviado" &&
+             row.hash === e.hash &&
+             row.amount === e.amount,
+         ),
+       )
+ }${page === "foundation" ? btn("panel:gifts", "Ver donaciones", "text") : btn("impact", "Mi impacto", "text")}${btn("history", "Movimientos del proyecto", "text")}`,
       );
       break;
     }
@@ -1290,6 +1405,18 @@ dialog.addEventListener("submit", (e) => {
       await post({ ...d, action });
       goto("route");
       notice("Perfil guardado. Continúa con tu plan.");
+      return;
+    }
+    if (action === "askCertificate" || action === "reviewCertificate") {
+      await post({ ...d, action, request: id, requested: Number(d.requested) });
+      if (action === "askCertificate") {
+        persona = p.requests.find((r) => r.id === id).profile;
+        localStorage.setItem("renova-donor", persona);
+        goto("impact");
+        notice("Solicitud enviada a la Fundación.");
+      } else if (d.decision === "Emitir")
+        showCertificate(p.requests.find((r) => r.id === id).certificate);
+      else notice("Solicitud devuelta al donante.");
       return;
     }
     if (action === "downloadDoc") {
@@ -1846,6 +1973,56 @@ function milestones(x) {
   const done = x.steps.filter((s) => s.released).length;
   return `<div class="summaryImpact"><span>${icon("users")} <b>${x.log.filter((e) => e.donation).length}</b> ${x.log.filter((e) => e.donation).length === 1 ? "aporte" : "aportes"}</span><span>${icon("circle-check")} <b>${done} de ${x.steps.length}</b> hitos pagados</span><span>${icon("lock-keyhole")} <b>${cop(x.raised - x.paid)}</b> protegidos</span></div>`;
 }
+function certificateAction(project, row) {
+  if (showcase || !row) return "";
+  const ref = project.key + "|" + row.id,
+    c = row.certificate;
+  if (c?.status === "Emitido")
+    return (
+      '<div class="certStatus">' +
+      badge("Certificado emitido") +
+      "<small>" +
+      esc(c.number) +
+      "</small>" +
+      btn("certificate:" + ref, icon("file-check-2") + " Ver certificado") +
+      "</div>"
+    );
+  if (c?.status === "Pendiente")
+    return (
+      '<div class="certStatus">' +
+      badge("Certificado en revisión", "warm") +
+      "<small>Solicitado el " +
+      time(c.requested) +
+      ". La Fundación revisará el aporte. Actualiza Mi impacto para ver la respuesta.</small></div>"
+    );
+  return (
+    '<div class="certStatus">' +
+    (c
+      ? "<b>Solicitud devuelta</b><p>" + esc(c.history.at(-1).reason) + "</p>"
+      : "<small>El comprobante confirma el depósito. La Fundación emite el certificado previa revisión.</small>") +
+    btn(
+      "askCertificate:" + ref,
+      c ? "Volver a solicitar" : "Solicitar certificado",
+      "outline",
+    ) +
+    "</div>"
+  );
+}
+function showCertificate(c) {
+  modal(
+    "Certificado de donación",
+    `<article class="ticket certificate">
+ <div class="ticketHead"><img width="100" src="./sonrisas.webp" alt="Reciclando Sonrisas">${badge("Simulación · Testnet")}</div>
+ <div class="ticketMain"><small>Fundación Reciclando Sonrisas</small><h3>Certificado de donación</h3>
+ <strong class="big">${cop(c.amount)} COP</strong><p>Valor ilustrativo · ${(c.amount / 10000).toLocaleString("es-CO", { maximumFractionDigits: 4 })} ${esc(c.asset)} de prueba</p></div>
+ <p>Se deja constancia del aporte de <b>${esc(c.profile)}</b> a <b>${esc(c.title)}</b>, proyecto de ${esc(c.organization)}. El importe corresponde al depósito bruto, antes de las comisiones de desembolso.</p>
+ <div><small>Depósito · Bogotá</small><p>${time(c.depositDate)}</p><small>Emisión · Bogotá</small><p>${time(c.issued)}</p></div>
+ <div><small>Número de certificado · Consultable en Fundación</small><code>${esc(c.number)}</code></div>
+ <div><small>Referencia del depósito en Stellar Testnet</small><code>${esc(c.hash)}</code>${explorer(c.hash, "Ver depósito en Stellar")}</div>
+ <strong>Documento de demostración sin validez tributaria ni monetaria.</strong></article>
+ ${btn("print", icon("printer") + " Imprimir o guardar PDF")}`,
+  );
+}
 function impact() {
   const list = contributions(projects, persona),
     sent = list.filter((x) => x.index >= 0),
@@ -1853,7 +2030,7 @@ function impact() {
   return `<section class="center bank"><div class="line wraprow">${btn("explore", icon("arrow-left") + "Proyectos", "text")}${btn("impact", icon("refresh-cw") + "Actualizar", "text")}</div><h1>Mi impacto</h1><p>Elige un perfil ficticio para consultar sus aportes y solicitudes.</p>
  <div class="picks">${donors.map((d, i) => btn("persona:" + i, d, "chip", 'aria-pressed="' + (d === persona) + '"')).join("")}</div>
  <div class="welcomeOrg stack"><b>Aportes confirmados · Demo</b><strong class="big">${cop(sent.reduce((sum, x) => sum + x.row.amount, 0))} COP</strong><span>${sent.length} ${sent.length === 1 ? "aporte" : "aportes"} en ${supported.length} ${supported.length === 1 ? "proyecto" : "proyectos"}</span></div>
- ${list.length ? `<div class="stack"><h2>Mis movimientos</h2>${list.map(({ project: x, row: r, index }) => `<div class="box stack"><h3>${esc(x.title)}</h3>${index >= 0 ? `<div class="line wraprow"><b>${cop(r.amount)}</b>${badge("Confirmado")}</div><small>${time(x.log[index].date)} · Bogotá</small>${btn("voucher:" + x.key + "|" + r.hash, icon("receipt") + "Ver comprobante", "outline")}` : `${card(r)}${r.status === "Enviado" ? "<p>Pendiente de comprobar el depósito.</p>" : ""}${btn("pick:" + x.key, "Ir a la campaña", "text")}`}</div>`).join("")}</div>` : '<p class="hint">Aún no hay aportes asociados a este perfil.</p>'}
+ ${list.length ? `<div class="stack"><h2>Mis movimientos</h2>${list.map(({ project: x, row: r, index }) => `<div class="box stack"><h3>${esc(x.title)}</h3>${index >= 0 ? `<div class="line wraprow"><b>${cop(r.amount)}</b>${badge("Confirmado")}</div><small>${time(x.log[index].date)} · Bogotá</small>${btn("voucher:" + x.key + "|" + r.hash, icon("receipt") + "Ver comprobante", "outline")}${certificateAction(x, r)}` : `${card(r)}${r.status === "Enviado" ? "<p>Pendiente de comprobar el depósito.</p>" : ""}${btn("pick:" + x.key, "Ir a la campaña", "text")}`}</div>`).join("")}</div>` : '<p class="hint">Aún no hay aportes asociados a este perfil.</p>'}
  ${
    supported.length
      ? `<div class="stack"><h2>Avances de las campañas</h2><p>Las entregas se financian entre todos. Los avances corresponden a la campaña completa.</p>
