@@ -1,6 +1,9 @@
 import { portfolio, giftStatus } from "./panel.js";
 import {
   payout,
+  indicators,
+  validatedImpact,
+  impactTotals,
   categories,
   category,
   percent,
@@ -251,7 +254,7 @@ function campaign() {
  <div class="row">${page === "manage" ? btn("details", icon("upload") + "Ver hitos y evidencias", "btn donate") : p.raised < p.goal ? btn("donate", icon("heart") + "Hacer un aporte", "btn donate") : btn("party", icon("party-popper") + "Celebrar meta", "btn donate")}
  ${btn("share", icon("share-2"), "sq share", 'aria-label="Compartir campaña" title="Compartir campaña"')}</div>
  </div></section>
- ${page === "campaign" ? milestones(p) + requests(false) : ""}<section class="grid" id="details"><div>
+ ${resultsCard(p, page === "manage" && !showcase)}${page === "campaign" ? milestones(p) + requests(false) : ""}<section class="grid" id="details"><div>
  <div class="tabs">${["Hitos y evidencias", "Movimientos", "Organización"].map((x, i) => btn("tab:" + i, x, i === tab ? "active" : "")).join("")}</div>
  <div class="stack pane">${[() => p.steps.map(step).join(""), historyView, profile][tab]()}</div>
  </div>${balance()}</section>`;
@@ -317,7 +320,7 @@ function bio() {
 function outlinePlan() {
   const q = p.plan;
   return q
-    ? `<h3>${esc(q.title)}</h3><p>${esc(q.story)}</p>${!p.id || multi() ? forecast(q.goal) : "<strong>Meta · " + cop(q.goal) + " COP</strong>"}${q.steps.map((s, i) => `<div class="hint"><b>${i + 1}. ${esc(s.title)} · ${cop(s.amount)}</b><p>${esc(s.deliverable)}</p>${!p.id || multi() ? "<small>" + netLine(s.amount) + "</small>" : ""}</div>`).join("")}`
+    ? `<h3>${esc(q.title)}</h3><p>${esc(q.story)}</p>${!p.id || multi() ? forecast(q.goal) : "<strong>Meta · " + cop(q.goal) + " COP</strong>"}${q.targets ? "<h3>Metas de impacto</h3>" + metricCards(q.targets) : ""}${q.steps.map((s, i) => `<div class="hint"><b>${i + 1}. ${esc(s.title)} · ${cop(s.amount)}</b><p>${esc(s.deliverable)}</p>${!p.id || multi() ? "<small>" + netLine(s.amount) + "</small>" : ""}</div>`).join("")}`
     : "";
 }
 function documents(admin = false) {
@@ -359,7 +362,7 @@ function route() {
     return `<section class="center">${top}${heading("Tu camino en Renova", "Crea el perfil de tu organización para preparar tu primer proyecto.")}</section>`;
   if (p.id)
     return `<section class="center school">${top}<section class="welcomeOrg stack"><h1>Tu espacio en Renova</h1><p>¿Primera vez aquí? Crea tu perfil y aprende a preparar un proyecto con la Escuela Renova.</p><div>${btn("new", "Empezar con mi organización" + icon("arrow-right"))}</div></section>
- <div class="box stack"><div class="line wraprow"><h2>Continuar un proyecto</h2>${btn("projects", "Cambiar proyecto", "text")}</div><strong>${esc(p.name)}</strong><p>${esc(p.title)}</p>${badge(icon("badge-check") + "Sello Renova")}${btn("manage", "Gestionar campaña y evidencias")}${p.org ? btn("portfolio", "Mi portafolio", "outline") : ""}</div></section>`;
+ <div class="box stack"><div class="line wraprow"><h2>Continuar un proyecto</h2>${btn("projects", "Cambiar proyecto", "text")}</div><strong>${esc(p.name)}</strong><p>${esc(p.title)}</p>${badge(icon("badge-check") + "Sello Renova")}${btn("manage", "Gestionar campaña y evidencias")}${resultsCard(p, true)}${p.org ? btn("portfolio", "Mi portafolio", "outline") : ""}</div></section>`;
   const locked = p.requested || p.sealed,
     done = Object.keys(p.docs || {}).length;
   const ready = p.org && p.plan && done === 3 && p.lessons.length === 3;
@@ -484,6 +487,7 @@ const areas = {
   campaigns: ["Campañas", "megaphone"],
   gifts: ["Donaciones", "heart"],
   ...(!showcase ? { certificates: ["Certificados", "file-check-2"] } : {}),
+  ...(!showcase ? { results: ["Impacto", "sprout"] } : {}),
   proofs: ["Evidencias", "file-check-2"],
   payments: ["Pagos", "landmark"],
 };
@@ -501,11 +505,13 @@ function panelRow(r, task = false) {
           " · " +
           x.name +
           " · " +
-          (r.area === "certificates"
-            ? d.certificate.number || time(d.certificate.requested)
-            : r.area === "gifts"
-              ? time(d.date)
-              : "Hito " + (Number(r.ref) + 1));
+          (r.area === "results"
+            ? time(d.sent)
+            : r.area === "certificates"
+              ? d.certificate.number || time(d.certificate.requested)
+              : r.area === "gifts"
+                ? time(d.date)
+                : "Hito " + (Number(r.ref) + 1));
   const amount = r.area === "campaigns" ? x.raised : d?.amount;
   return btn(
     "panel:" + panelLink(r),
@@ -543,7 +549,7 @@ function dashboardSummary({ sections, tasks, raised, paid, held, review }) {
      )
      .join("") || "<p>Sin campañas en recaudo.</p>"
  }</section></div>
- <section class="box stack"><div class="line"><h2>Últimos aportes confirmados</h2>${btn("panel:gifts", "Ver todos", "text mini")}</div>
+ ${outcomeSummary()}<section class="box stack"><div class="line"><h2>Últimos aportes confirmados</h2>${btn("panel:gifts", "Ver todos", "text mini")}</div>
  ${
    sections.gifts
      .filter((r) => r.status === "Confirmado")
@@ -591,6 +597,8 @@ function detailBody(r) {
       return `<section class="box stack">${bio()}${p.feedback ? "<p>" + esc(p.feedback) + "</p>" : ""}${p.id ? btn("panel:campaigns/" + p.key, "Ver campaña") : outlinePlan() || "<p>Sin plan publicado.</p>"}</section>${p.org ? documents(true) : ""}${p.work && p.plan ? classroom() : ""}`;
     case "campaigns":
       return `<div class="box stack"><p>${esc(p.story)}</p>${milestones(p)}${btn("panel:orgs/" + p.key, esc(p.name) + " · Ver organización", "text")}</div>${balance()}<h2>Hitos y entregables</h2>${p.steps.map((h, j) => `<section class="box stack"><h3>${j + 1}. ${esc(h.title)} · ${cop(h.amount)}</h3><p>${esc(h.deliverable)}</p>${h.digest || h.note ? btn("panel:proofs/" + p.key + "/" + j, "Ver evidencia", "outline") : badge("Sin evidencia", "gray")}</section>`).join("")}<h2>Operaciones</h2>${historyView()}`;
+    case "results":
+      return resultReview(p, s);
     case "certificates": {
       const c = s.certificate;
       const event = p.log.find((e) => e.donation && e.hash === s.hash);
@@ -867,6 +875,64 @@ async function perform(action, b) {
       localStorage.setItem("renova-donor", persona);
       render();
       break;
+    case "setGoals":
+      form(
+        "Metas de impacto",
+        "setGoals",
+        "<p>Elige una o más metas. Deja vacíos los indicadores que no usarás. Una vez guardadas, las metas quedan fijas para comparar los avances.</p>" +
+          metricFields(),
+        "Guardar metas",
+      );
+      break;
+    case "sendResults":
+      reportForm();
+      break;
+    case "resultFile":
+      form("Descargar soporte", action, localPin, "Descargar y comprobar");
+      break;
+    case "acceptResults":
+    case "returnResults": {
+      const yes = a === "acceptResults";
+      form(
+        yes ? "Validar resultados" : "Solicitar correcciones",
+        action,
+        (yes
+          ? '<label class="choice"><input type="checkbox" required> Revisé el soporte y confirmo que respalda los resultados. Se mostrarán a los donantes.</label>'
+          : area(
+              "Qué debe corregir la organización · mínimo 8 caracteres",
+              "reason",
+              "",
+              240,
+            )) + localPin,
+        yes ? "Confirmar validación" : "Enviar observaciones",
+      );
+      break;
+    }
+    case "resultsPrint": {
+      const x = projects.find((item) => item.key === k),
+        r = validatedImpact(x);
+      if (!r) throw Error("El informe aún no está validado.");
+      modal(
+        "Informe de impacto",
+        '<article class="ticket impactPrint stack"><b>Reciclando Sonrisas · Renova Ritmo</b><h2>' +
+          esc(x.title) +
+          "</h2><p>" +
+          esc(x.name) +
+          " · " +
+          esc(x.org?.town) +
+          "</p><strong>" +
+          (x.paid === x.goal ? "Cierre financiero" : "Avance de campaña") +
+          " · " +
+          cop(x.paid) +
+          " COP brutos liberados de " +
+          cop(x.goal) +
+          "</strong>" +
+          reportBody(x, r) +
+          "<small>Resultados acumulados de toda la campaña · Datos de prueba. Validación de Fundación fuera de Stellar.</small></article>" +
+          btn("print", "Imprimir o guardar PDF"),
+      );
+      break;
+    }
     case "askCertificate":
     case "certificate": {
       const [key, id] = k.split("|");
@@ -943,7 +1009,7 @@ async function perform(action, b) {
     case "impactSheet":
       modal(
         "Ficha de impacto",
-        `<div class="eyebrow">${esc(category(p))}</div><h3>${esc(p.title)}</h3><small>${esc(p.name)} · ${esc(p.org?.town || "Barranquilla")}</small><b>Objetivo del colectivo</b><p>${esc(p.story)}</p>${milestones(p)}
+        `<div class="eyebrow">${esc(category(p))}</div><h3>${esc(p.title)}</h3><small>${esc(p.name)} · ${esc(p.org?.town || "Barranquilla")}</small><b>Objetivo del colectivo</b><p>${esc(p.story)}</p>${resultsCard(p)}${milestones(p)}
  <h3>Entregas previstas</h3>${p.steps.map((h, j) => `<section class="hint stack"><div class="line wraprow"><strong>${esc(h.title)}</strong>${badge(h.released ? "Pagado" : h.approved ? "Aprobado" : h.digest ? "En revisión" : "Pendiente")}</div><p>${esc(h.deliverable)}</p><div class="line wraprow"><b>${cop(h.amount)}</b>${h.digest ? btn("proof:" + j, "Ver soporte", "text") : ""}${h.released ? explorer(h.released, "Ver pago") : ""}</div></section>`).join("")}
  <small>Los pagos muestran la ejecución financiera. Los resultados ambientales deben comprobarse con los soportes.</small>${btn("history", "Ver movimientos")}`,
       );
@@ -1124,6 +1190,8 @@ async function perform(action, b) {
             : "") +
           field("Título", "title", d.title) +
           area("Historia", "story", d.story, 360) +
+          "<h3>Metas de impacto</h3><small>Completa los indicadores que vas a medir y deja los demás vacíos. Podrás reportar los resultados después de publicar.</small>" +
+          metricFields(d.targets) +
           num("Meta bruta en COP", "goal", esc(d.goal || "")) +
           '<h3>Hitos de pago</h3><div class="stack" id="steps">' +
           d.steps.map(milestone).join("") +
@@ -1450,7 +1518,52 @@ dialog.addEventListener("submit", (e) => {
       else notice("Solicitud devuelta al donante.");
       return;
     }
-    if (action === "downloadDoc") {
+    if (action === "setGoals") {
+      const targets = metricsFrom(fd);
+      if (!targets) throw Error("Indica al menos una meta.");
+      await post({ action, targets });
+      notice("Metas guardadas. Ya puedes registrar resultados.");
+      return;
+    }
+    if (action === "sendResults") {
+      const report = {
+        action,
+        previous: d.previous,
+        summary: d.summary,
+        method: d.method,
+        values: metricsFrom(fd),
+      };
+      if (d.source !== "") report.step = Number(d.source);
+      else {
+        if (!d.file.size || d.file.size > 2000000)
+          throw Error("Selecciona un archivo de hasta 2 MB.");
+        report.file = await new Promise((ok, fail) => {
+          const reader = new FileReader();
+          reader.onload = () => ok(reader.result.split(",")[1]);
+          reader.onerror = () => fail(Error("No se pudo leer el soporte."));
+          reader.readAsDataURL(d.file);
+        });
+      }
+      await post(report);
+      notice("Resultados enviados a revisión.");
+      return;
+    }
+    if (["acceptResults", "returnResults"].includes(action)) {
+      const yes = action === "acceptResults";
+      await post({
+        ...d,
+        id,
+        action: "reviewResults",
+        decision: yes ? "Validado" : "Devuelto",
+      });
+      notice(
+        yes
+          ? "Resultados publicados en Mi impacto."
+          : "Observaciones enviadas a la organización.",
+      );
+      return;
+    }
+    if (action === "downloadDoc" || action === "resultFile") {
       const res = await fetch("/api", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
@@ -1460,12 +1573,16 @@ dialog.addEventListener("submit", (e) => {
           pin: d.pin,
           practice: d.practice,
           slot: id,
+          id,
         }),
       });
       if (!res.ok) throw Error((await res.json()).error);
       const a = document.createElement("a");
       a.href = URL.createObjectURL(await res.blob());
-      a.download = id + "." + p.docs[id].ext;
+      a.download =
+        action === "resultFile"
+          ? res.headers.get("content-disposition").split('"')[1]
+          : id + "." + p.docs[id].ext;
       a.click();
       setTimeout(() => URL.revokeObjectURL(a.href), 30000);
       dialog.close();
@@ -1546,6 +1663,7 @@ dialog.addEventListener("submit", (e) => {
         title: d.title,
         story: d.story,
         goal: Number(d.goal),
+        targets: metricsFrom(fd),
         steps,
       });
       localStorage.removeItem(planKey());
@@ -1682,7 +1800,13 @@ function updatePlan() {
   form.querySelector("button:not([type])").disabled = !!diff;
   localStorage.setItem(
     planKey(),
-    JSON.stringify({ title, story, goal, steps }),
+    JSON.stringify({
+      title,
+      story,
+      goal,
+      steps,
+      targets: metricsFrom(new FormData(form)),
+    }),
   );
 }
 dialog.addEventListener("input", updatePlan);
@@ -2069,7 +2193,7 @@ function impact() {
  ${
    supported.length
      ? `<div class="stack"><h2>Avances de las campañas</h2><p>Las entregas se financian entre todos. Los avances corresponden a la campaña completa.</p>
- ${supported.map((x) => `<article class="box stack"><h3>${esc(x.title)}</h3>${milestones(x)}${btn("pick:" + x.key, "Consultar evidencias y pagos", "outline")}</article>`).join("")}</div>`
+ ${supported.map((x) => `<article class="box stack"><h3>${esc(x.title)}</h3>${resultsCard(x)}${milestones(x)}${btn("pick:" + x.key, "Consultar evidencias y pagos", "outline")}</article>`).join("")}</div>`
      : ""
  }
  <div class="stack">${btn("explore", "Explorar más proyectos")}</div></section>`;
@@ -2093,4 +2217,121 @@ function coachCard() {
  }
  ${edit && complete ? btn("coach", r ? "Volver a evaluar" : "Revisar mis prácticas", "outline") : ""}
  </section>`;
+}
+
+function metricFields(values = {}, targets) {
+  const keys = Object.keys(targets || indicators);
+  return (
+    '<div class="metrics">' +
+    keys
+      .map((key) => {
+        const [label, unit] = indicators[key];
+        const step = ["land", "waste"].includes(key) ? 0.01 : 1;
+        return `<label>${label} (${unit})${targets ? "<small>Meta · " + qty(targets[key]) + "</small>" : ""}<input type="number" name="metric_${key}" step="${step}" min="${targets ? 0 : step}" max="10000000" value="${esc(values[key] ?? "")}" ${targets ? "required" : ""}></label>`;
+      })
+      .join("") +
+    "</div>"
+  );
+}
+function metricsFrom(fd) {
+  const data = {};
+  for (const key of Object.keys(indicators)) {
+    const raw = fd.get("metric_" + key);
+    if (raw !== null && raw !== "") data[key] = Number(raw);
+  }
+  return Object.keys(data).length ? data : undefined;
+}
+function qty(n) {
+  return n.toLocaleString("es-CO", { maximumFractionDigits: 2 });
+}
+function metricCards(goals, values) {
+  return (
+    '<div class="metrics">' +
+    Object.entries(goals)
+      .map(([key, target]) => {
+        const [label, unit, symbol] = indicators[key],
+          value = values?.[key];
+        return `<div class="impactMetric"><span>${icon(symbol)} ${label}</span><strong>${qty(value ?? target)} ${unit}</strong>${values ? '<progress aria-label="' + label + '" max="' + target + '" value="' + Math.min(target, value) + '"></progress><small>Meta · ' + qty(target) + " " + unit + (value >= target ? " · Cumplida" : "") + "</small>" : ""}</div>`;
+      })
+      .join("") +
+    "</div>"
+  );
+}
+function reportBody(x, r) {
+  return `${metricCards(x.targets, r.values)}<p>${esc(r.summary)}</p><div><b>Cómo se midió</b><p>${esc(r.method)}</p></div><small>Reportado el ${time(r.sent)}${r.status === "Validado" ? " · Validado por Fundación el " + time(r.reviewed) : ""} · Bogotá</small>`;
+}
+function resultsCard(x, owner = false) {
+  const last = x.results?.at(-1),
+    visible = owner ? last : validatedImpact(x);
+  if (!x.targets && !owner) return "";
+  const print =
+    visible?.status === "Validado"
+      ? btn(
+          "resultsPrint:" + x.key,
+          icon("printer") + " Informe de impacto",
+          "outline",
+        )
+      : "";
+  return `<section class="outcomes stack"><div class="line wraprow"><h3>${icon("sprout")} ${owner ? "Impacto de tu proyecto" : visible ? "Lo que logró la comunidad" : "Metas de impacto"}</h3>${visible ? badge(visible.status, visible.status === "Validado" ? "" : "warm") : ""}</div>
+ ${visible ? reportBody(x, visible) : x.targets ? metricCards(x.targets) + "<small>Estas son las metas previstas. Aún no hay resultados validados.</small>" : "<p>Elige qué vas a medir para compartir los logros de tu comunidad.</p>"}
+ ${x.targetsAdded ? "<small>Metas definidas después de publicar la campaña.</small>" : ""}
+ ${owner && last?.status === "Devuelto" ? '<div class="caution"><b>Corrección solicitada</b><p>' + esc(last.reason) + "</p></div>" : ""}
+ ${owner && last?.status === "Pendiente" ? "<small>Fundación revisará este informe antes de mostrarlo a los donantes.</small>" : ""}
+ ${owner && last?.status !== "Pendiente" ? btn(x.targets ? "sendResults" : "setGoals", !x.targets ? "Definir metas de impacto" : !last ? "Registrar resultados" : last.status === "Devuelto" ? "Corregir resultados" : "Actualizar resultados") : ""}${print}</section>`;
+}
+function resultReview(x, r) {
+  const prior = validatedImpact(x);
+  return `<section class="box stack"><h3>Informe acumulado</h3>${reportBody(x, r)}
+ ${prior && prior !== r ? "<details><summary>Comparar con la última validación</summary>" + reportBody(x, prior) + "</details>" : ""}
+ <h3>Soporte para revisión</h3>${r.support.step !== undefined ? "<p>Hito · " + esc(x.steps[r.support.step].title) + "</p>" : ""}
+ <small>Huella SHA-256 del archivo</small><code>${esc(r.support.hash)}</code>
+ ${btn("resultFile:" + r.id, "Descargar soporte", "outline")}
+ ${r.status === "Pendiente" ? btn("acceptResults:" + r.id, "Validar resultados") + btn("returnResults:" + r.id, "Solicitar correcciones", "outline") : r.status === "Devuelto" ? "<p>" + esc(r.reason) + "</p>" : btn("resultsPrint:" + x.key, "Informe de impacto")}
+ ${
+   x.results.length > 1
+     ? "<details><summary>Historial de revisiones</summary>" +
+       x.results
+         .slice(0, -1)
+         .reverse()
+         .map(
+           (v) =>
+             "<p>" +
+             time(v.reviewed) +
+             " · " +
+             v.status +
+             " · " +
+             esc(v.reason || "Validado por Fundación") +
+             "</p>",
+         )
+         .join("") +
+       "</details>"
+     : ""
+ }</section>`;
+}
+function outcomeSummary() {
+  const { campaigns, totals } = impactTotals(projects);
+  if (!campaigns) return "";
+  return `<section class="outcomes stack"><h2>Impacto validado</h2><p>${campaigns} ${campaigns === 1 ? "campaña con resultados" : "campañas con resultados"}</p>${metricCards(totals)}<small>Último acumulado validado de cada campaña. Una persona puede participar en varios proyectos.</small>${btn("panel:results", "Consultar informes", "outline")}</section>`;
+}
+function reportForm() {
+  const last = p.results?.at(-1);
+  form(
+    "Resultados de la comunidad",
+    "sendResults",
+    `<p>Registra el total desde el inicio, sin sumar de nuevo informes anteriores. Ingresa 0 si aún no hubo avances. Usa solo información agregada y ficticia.</p>
+ <input type="hidden" name="previous" value="${last?.id || ""}">
+ ${metricFields(last?.values, p.targets)}
+ ${area("¿Qué cambió en la comunidad? · mínimo 15 caracteres", "summary", last?.summary, 500)}
+ ${area("¿Cómo mediste los resultados? · mínimo 12 caracteres", "method", last?.method, 300)}
+ <small>Estos textos serán públicos cuando Fundación los valide. Evita nombres, rostros y datos personales.</small>
+ <label>Soporte<select name="source"><option value="">Adjuntar un archivo nuevo</option>${p.steps.map((s, i) => (s.approved && s.digest ? '<option value="' + i + '">Evidencia aprobada · ' + esc(s.title) + "</option>" : "")).join("")}</select></label>
+ <label id="resultUpload">Acta o registro de medición · PDF, JPG o PNG hasta 2 MB<input type="file" name="file" required accept=".pdf,.jpg,.jpeg,.png"></label>
+ <small>El soporte debe respaldar las cifras. Este informe no autoriza pagos ni se publica en Stellar.</small>`,
+    "Enviar a Fundación",
+  );
+  const source = dialog.querySelector('[name="source"]');
+  source.onchange = () => {
+    $("#resultUpload").hidden = !!source.value;
+    $("#resultUpload input").required = !source.value;
+  };
 }
