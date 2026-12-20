@@ -1,3 +1,4 @@
+import { manage, managementActions } from "./lib/management.js";
 import { limit } from "./lib/limits.js";
 import { fileURLToPath } from "node:url";
 import { presentation } from "./lib/jury.js";
@@ -35,6 +36,8 @@ function withCodes(p) {
 }
 
 const assets = {
+  "/management.js": ["public/management.js", "text/javascript; charset=utf-8"],
+  "/workspace.js": ["public/workspace.js", "text/javascript; charset=utf-8"],
   "/panel.js": ["public/panel.js", "text/javascript; charset=utf-8"],
   "/donor.js": ["public/donor.js", "text/javascript; charset=utf-8"],
   "/sonrisas.webp": ["public/sonrisas.webp", "image/webp"],
@@ -66,7 +69,7 @@ const app = createServer(async (req, res) => {
           : "no-store",
       "X-Content-Type-Options": "nosniff",
       "Content-Security-Policy":
-        "default-src 'self'; frame-ancestors 'none'; style-src 'self' 'unsafe-inline'; base-uri 'none'",
+        "default-src 'self'; img-src 'self' data: blob:; frame-ancestors 'none'; style-src 'self' 'unsafe-inline'; base-uri 'none'",
     });
     res.end(Buffer.isBuffer(data) ? data : JSON.stringify(data));
   };
@@ -223,7 +226,7 @@ const app = createServer(async (req, res) => {
       const data = JSON.parse(Buffer.concat(chunks));
       if (invited) {
         limit("write");
-        if (data.action === "create")
+        if (["create", "addProject"].includes(data.action))
           check(
             projects.length < 3,
             "Puedes crear hasta tres proyectos por invitación.",
@@ -234,6 +237,8 @@ const app = createServer(async (req, res) => {
       if (data.action === "create") return send(200, withCodes(register(data)));
       const p = projects.find((x) => x.key === data.key);
       check(p, "No se encontró el proyecto.");
+      if (managementActions.includes(data.action))
+        return send(200, withCodes(manage(p, data)));
       if (data.action === "downloadDoc") {
         const file = download(p, data);
         res.setHeader(
