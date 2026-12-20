@@ -10,6 +10,16 @@ Renova Ritmo permite que el colectivo formule su proyecto, que la Fundación eva
 
 > **Solo demostración.** La aplicación funciona en localhost con datos ficticios y activos de Testnet. El millón de pesos del ejemplo es una escala ilustrativa. No se recauda dinero real. Usa únicamente documentos de prueba y evita fotos de menores o datos personales.
 
+## Ensayar los tres perfiles en una sola sesión
+
+Con Node 22 o superior y las dependencias instaladas, ejecuta **npm run demo:recorrido** y abre [la portada local](http://127.0.0.1:4212/). Usa el nombre del perfil en la cabecera para cambiar de vista y el signo de interrogación para ver la guía.
+
+1. En [Organización](http://127.0.0.1:4212/#route/inicio), abre Escuela para practicar el diagnóstico. El selector de proyectos permite consultar también el portafolio y las finanzas de la campaña ejecutada.
+2. En [Fundación](http://127.0.0.1:4212/#foundation), entra en **Por atender**. Encontrarás una solicitud de sello con mediciones de aprendizaje y una de certificado. El PIN de este ensayo es **DEMO-12**.
+3. En [Donante](http://127.0.0.1:4212/#explore), abre Tambores para el cambio. Revisa las entregas y entra en [Mi impacto](http://127.0.0.1:4212/#impact) como Luna para ver los resultados validados.
+
+Cada arranque crea datos temporales independientes. Los expedientes de formación son ejemplos distintos de la campaña ya financiada. Los pagos corresponden al historial guardado de Stellar Testnet. El ensayo arranca sin claves de Gemini ni de Trustless Work y no genera pagos nuevos al recorrer estas vistas.
+
 ## Cómo explorar el proyecto
 
 | Si quieres… | Empieza aquí |

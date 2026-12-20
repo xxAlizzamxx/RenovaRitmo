@@ -2,6 +2,10 @@
 
 Una campaña de un millón de pesos ilustrativos, tres entregas y una pregunta para el jurado. **¿Se puede pagar el parlante sin adelantar el dinero de los tambores?**
 
+## Preparar las tomas de los tres perfiles
+
+Ejecuta **npm run demo:recorrido** y abre [Renova Ritmo](http://127.0.0.1:4212/). Graba la portada, la Escuela, las tareas de Fundación y **Mi impacto** usando el selector de perfil de la cabecera. En móvil, usa “Sección del panel” para cambiar de bandeja. El [ensayo paso a paso](README.md#ensayar-los-tres-perfiles-en-una-sola-sesión) usa expedientes de muestra y una campaña cerrada. Presenta sus pagos como transacciones anteriores de Testnet. Para mostrar el orden de los desembolsos, sigue el guion de abajo.
+
 ## Antes de grabar
 
 El guion dura unos tres minutos. Es una propuesta de duración. Ajusta el montaje si la convocatoria pide otro límite. La app y la presentación local se abren en este equipo. Para compartir con el jurado, envía el video y el enlace público de Stellar.

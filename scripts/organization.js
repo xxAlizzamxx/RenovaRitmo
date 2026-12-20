@@ -11,9 +11,10 @@ import { tmpdir } from "node:os";
 const base = resolve(".");
 const root = mkdtempSync(join(tmpdir(), "renova-organizacion-"));
 const x = JSON.parse(readFileSync("dist-pages/case.json")).projects[0];
-const pin = "DEMO-10";
+const rehearsal = process.argv.includes("--recorrido");
+const pin = rehearsal ? "DEMO-12" : "DEMO-10";
 process.chdir(root);
-process.env.PORT = "4210";
+process.env.PORT = rehearsal ? "4212" : "4210";
 delete process.env.GEMINI_API_KEY;
 delete process.env.TRUSTLESS_WORK_API_KEY;
 delete process.env.RENOVA_AI_DEMO;
@@ -120,5 +121,17 @@ manage(y, {
     ],
   })),
 });
-console.log("Ejemplo temporal · http://127.0.0.1:4210/#bank/ecoritmo");
+if (rehearsal) {
+  const { learningCases } = await import("./learning-cases.js");
+  await learningCases(base);
+  // Ilustra una solicitud administrativa sin generar otro depósito.
+  const { gate } = await import("../lib/gate.js");
+  const row = x.requests[0];
+  await gate(x, {
+    action: "askCertificate",
+    request: row.id,
+    code: "DEMO-101",
+  });
+  console.log("Ensayo de los tres perfiles · http://127.0.0.1:4212/");
+} else console.log("Ejemplo temporal · http://127.0.0.1:4210/#bank/ecoritmo");
 await import("../server.js");

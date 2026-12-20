@@ -2578,6 +2578,11 @@ function metricsFrom(fd) {
 function qty(n) {
   return n.toLocaleString("es-CO", { maximumFractionDigits: 2 });
 }
+function metricQuantity(n, unit) {
+  const singular = { jornadas: "jornada", personas: "persona", árboles: "árbol" };
+  const label = n === 1 ? (singular[unit] ?? unit) : unit;
+  return qty(n) + " " + label;
+}
 function metricCards(goals, values) {
   return (
     '<div class="metrics">' +
@@ -2585,7 +2590,7 @@ function metricCards(goals, values) {
       .map(([key, target]) => {
         const [label, unit, symbol] = indicators[key],
           value = values?.[key];
-        return `<div class="impactMetric"><span>${icon(symbol)} ${label}</span><strong>${qty(value ?? target)} ${unit}</strong>${values ? '<progress aria-label="' + label + '" max="' + target + '" value="' + Math.min(target, value) + '"></progress><small>Meta · ' + qty(target) + " " + unit + (value >= target ? " · Cumplida" : "") + "</small>" : ""}</div>`;
+        return `<div class="impactMetric"><span>${icon(symbol)} ${label}</span><strong>${metricQuantity(value ?? target, unit)}</strong>${values ? '<progress aria-label="' + label + '" max="' + target + '" value="' + Math.min(target, value) + '"></progress><small>Meta · ' + metricQuantity(target, unit) + (value >= target ? " · Cumplida" : "") + "</small>" : ""}</div>`;
       })
       .join("") +
     "</div>"

@@ -6,7 +6,8 @@
     "node": ">=22"
   },
   "scripts": {
-    "demo:escuela":"node scripts/learning-demo.js",
+    "demo:recorrido": "npm run build:pages && node scripts/organization.js --recorrido",
+    "demo:escuela": "node scripts/learning-demo.js",
     "demo:organizacion": "npm run build:pages && node scripts/organization.js",
     "start:jurado": "node scripts/invitados.js",
     "start": "node server.js",
