@@ -392,7 +392,7 @@ function route() {
     return `<section class="center">${top}${heading("Tu camino en Renova", "Crea el perfil de tu organización para preparar tu primer proyecto.")}</section>`;
   if (p.id)
     return `<section class="center school">${top}<section class="welcomeOrg stack"><h1>${esc(p.name)}</h1><p>Gestiona tu campaña, prepara propuestas y lleva el registro de tus gastos.</p><div>${workspace && p.org ? btn("addProject", icon("plus") + " Nuevo proyecto") : btn("new", "Crear perfil")}</div></section>
- <div class="box stack"><div class="line wraprow"><h2>Continuar un proyecto</h2>${btn("projects", "Cambiar proyecto", "text")}</div><strong>${esc(p.name)}</strong><p>${esc(p.title)}</p>${badge(icon("badge-check") + "Sello Renova")}${btn("manage", "Gestionar campaña y evidencias")}${resultsCard(p, true)}${p.org ? btn("portfolio", "Mi portafolio", "outline") : ""}</div></section>`;
+ <div class="box stack"><div class="line wraprow"><h2>Continuar un proyecto</h2>${btn("projects", "Cambiar proyecto", "text")}</div><strong>${esc(p.name)}</strong><p>${esc(p.title)}</p>${badge(icon("badge-check") + "Sello Renova")}${btn("manage", "Gestionar campaña y evidencias")}${resultsCard(p, true)}${p.learning && kit ? comparison(p.learning) : ""}${p.org ? btn("portfolio", "Mi portafolio", "outline") : ""}</div></section>`;
   const locked = p.requested || p.sealed,
     done = Object.keys(p.docs || {}).length;
   const ready = p.org && p.plan && done === 3 && p.lessons.length === 3;
@@ -400,20 +400,24 @@ function route() {
     Number(!!p.org) + Number(!!p.plan) + done + (p.work ? p.lessons.length : 0);
   const next = !p.org
     ? ["identity", "Completar mi perfil"]
-    : !p.plan
-      ? ["publish", "Preparar mi proyecto"]
-      : p.lessons.length < 3
-        ? [
-            "lesson:" + [0, 1, 2].find((i) => !p.work?.[i]),
-            "Continuar en la Escuela",
-          ]
-        : done < 3
-          ? [
-              "document:" + Object.keys(files).find((k) => !p.docs?.[k]),
-              "Cargar " +
-                files[Object.keys(files).find((k) => !p.docs?.[k])][0],
-            ]
-          : ["requestSeal", "Solicitar Sello Renova"];
+    : canDiagnose()
+      ? ["diagnose", "Descubrir mi ruta"]
+      : canFinish()
+        ? ["finishSchool", "Medir mi aprendizaje"]
+        : !p.plan
+          ? ["publish", "Preparar mi proyecto"]
+          : p.lessons.length < 3
+            ? [
+                "lesson:" + routeOrder().find((i) => !p.work?.[i]),
+                "Continuar en la Escuela",
+              ]
+            : done < 3
+              ? [
+                  "document:" + Object.keys(files).find((k) => !p.docs?.[k]),
+                  "Cargar " +
+                    files[Object.keys(files).find((k) => !p.docs?.[k])][0],
+                ]
+              : ["requestSeal", "Solicitar Sello Renova"];
   return `<section class="center school">${top}${aiDemo ? aiPreview() : ""}
  <section class="welcomeOrg stack"><div class="line wraprow">${badge(p.sealed ? "Sello Renova otorgado" : p.requested ? "Solicitud en revisión" : "Tu ruta al Sello Renova")}<strong>${total} de 8 pasos</strong></div>
  <h1>${esc(p.name)}</h1><div class="track"><div style="width:${total * 12.5}%"></div></div>
@@ -434,18 +438,20 @@ function application() {
 }
 function classroom() {
   const q = p.plan;
-  return `<section class="box stack schoolbox"><div class="line wraprow"><h2>Escuela Renova</h2>${badge((p.work ? p.lessons.length : 0) + " de 3")}</div>
+  return `<section class="box stack schoolbox" id="school"><div class="line wraprow"><h2>Escuela Renova</h2>${badge((p.work ? p.lessons.length : 0) + " de 3")}</div>
  <p>${q ? "Practica con " + esc(q.title) + ". Tus respuestas acompañarán la solicitud de sello." : "Guarda tu plan para empezar las tres prácticas con tu propio presupuesto."}</p>
- ${[
-   "Invita a tu comunidad",
-   "Convierte un hito en una entrega verificable",
-   "Aprende a calcular el saldo protegido",
- ]
-   .map((intro, i) => {
+ ${learningSummary()}
+ ${routeOrder()
+   .map((i, position) => {
+     const intro = [
+       "Invita a tu comunidad",
+       "Convierte un hito en una entrega verificable",
+       "Aprende a calcular el saldo protegido",
+     ][i];
      const w = p.work?.[i];
-     return `<div class="practice stack"><div class="line wraprow"><h3>${icon(["megaphone", "clipboard-list", "calculator"][i])} ${lessons[i][0]}</h3>
+     return `<div class="practice stack"><div class="line wraprow"><h3>${icon(["megaphone", "clipboard-list", "calculator"][i])} ${p.learning ? position + 1 + ". " : ""}${lessons[i][0]}</h3>
  ${page === "route" && q && !p.sealed && !p.requested ? btn("lesson:" + i, w ? "Mejorar" : "Practicar", "outline") : badge(w ? "Completado" : "Pendiente")}</div>
- <p>${w ? (i === 0 ? esc(w.audience) + " · " + esc(w.message) : i === 1 ? esc(q.steps[w.step].title) + " · " + esc(w.proof) : cop(w.balance) + " en custodia · " + esc(w.record)) : intro}</p></div>`;
+ <p>${w ? (i === 0 ? esc(w.audience) + " · " + esc(w.message) : i === 1 ? esc(q.steps[w.step].title) + " · " + esc(w.proof) : cop(w.balance) + " en custodia · " + esc(w.record)) : intro}</p>${p.learning ? '<small class="practiceTip">' + esc(p.learning.route.tips[i]) + "</small>" : ""}</div>`;
    })
    .join("")}${coachCard()}</section>`;
 }
@@ -487,7 +493,16 @@ function exercise(i) {
         200,
       ),
   ];
-  form(lessons[i][0], "lesson:" + i, context + tasks[i], "Guardar práctica");
+  form(
+    lessons[i][0],
+    "lesson:" + i,
+    context +
+      (p.learning
+        ? '<p class="practiceTip">' + esc(p.learning.route.tips[i]) + "</p>"
+        : "") +
+      tasks[i],
+    "Guardar práctica",
+  );
   const f = $("dialog form");
   f.oninput = () => {
     if (i === 0)
@@ -624,7 +639,7 @@ function detailBody(r) {
   switch (r.area) {
     case "orgs":
       if (p.requested && !p.sealed) return application();
-      return `<section class="box stack">${bio()}${p.feedback ? "<p>" + esc(p.feedback) + "</p>" : ""}${p.id ? btn("panel:campaigns/" + p.key, "Ver campaña") : outlinePlan() || "<p>Sin plan publicado.</p>"}</section>${p.org ? documents(true) : ""}${p.work && p.plan ? classroom() : ""}`;
+      return `<section class="box stack">${bio()}${p.feedback ? "<p>" + esc(p.feedback) + "</p>" : ""}${p.id ? btn("panel:campaigns/" + p.key, "Ver campaña") : outlinePlan() || "<p>Sin plan publicado.</p>"}</section>${p.org ? documents(true) : ""}${(p.work || p.learning) && p.plan ? classroom() : ""}`;
     case "campaigns":
       return `<div class="box stack"><p>${esc(p.story)}</p>${milestones(p)}${btn("panel:orgs/" + p.key, esc(p.name) + " · Ver organización", "text")}</div>${balance()}<h2>Hitos y entregables</h2>${p.steps.map((h, j) => `<section class="box stack"><h3>${j + 1}. ${esc(h.title)} · ${cop(h.amount)}</h3><p>${esc(h.deliverable)}</p>${h.digest || h.note ? btn("panel:proofs/" + p.key + "/" + j, "Ver evidencia", "outline") : badge("Sin evidencia", "gray")}</section>`).join("")}<h2>Operaciones</h2>${historyView()}`;
     case "results":
@@ -1159,7 +1174,39 @@ async function perform(action, b) {
             ? "Evaluar con Gemini"
             : "Evaluar con reglas locales");
       break;
+    case "diagnose":
+      measureSchool(true);
+      break;
+    case "finishSchool":
+      measureSchool(false);
+      break;
+    case "quizBack":
+      turnQuiz(-1);
+      break;
+    case "quizNext":
+      turnQuiz(1);
+      break;
+    case "personalize":
+      form(
+        "Personalizar mi ruta",
+        "personalize",
+        learningConsent(true),
+        "Consultar a Gemini",
+      );
+      break;
+    case "skipTest":
+      exercise(i);
+      break;
     case "lesson":
+      if (canDiagnose()) {
+        modal(
+          "Antes de empezar",
+          "<p>El diagnóstico permite comparar tu aprendizaje al final. Si guardas una práctica sin hacerlo, no habrá medición inicial para este proyecto.</p>" +
+            btn("diagnose", "Hacer diagnóstico") +
+            btn("skipTest:" + i, "Practicar sin diagnóstico", "text"),
+        );
+        break;
+      }
       exercise(i);
       break;
     case "portfolio":
@@ -1231,7 +1278,7 @@ async function perform(action, b) {
       form(
         "Plan de campaña",
         "publish",
-        `<small>El borrador se guarda en este navegador. ${p.lessons.length ? "Cambiar el plan reinicia las prácticas para que reflejen la nueva versión." : ""} ${p.sealed ? "Al publicar se fijan los montos en Stellar." : "Para publicar necesitas el Sello Renova."}</small>` +
+        `<small>El borrador se guarda en este navegador. ${p.lessons.length ? "Cambiar el plan archiva la medición y reinicia las prácticas para la nueva versión." : ""} ${p.sealed ? "Al publicar se fijan los montos en Stellar." : "Para publicar necesitas el Sello Renova."}</small>` +
           (!d.title
             ? btn("sample", "Cargar ejemplo de tambores", "text")
             : "") +
@@ -1503,12 +1550,16 @@ async function run(b, fn) {
   b.disabled = true;
   b.setAttribute("aria-busy", "true");
   const slow = setTimeout(() => {
-    b.textContent =
-      b.form?.dataset.action === "coach"
-        ? "Revisando prácticas…"
-        : b.form?.dataset.action?.startsWith("submit:")
-          ? "Analizando soporte…"
-          : "Consultando Stellar…";
+    b.textContent = [
+      "coach",
+      "diagnose",
+      "personalize",
+      "finishSchool",
+    ].includes(b.form?.dataset.action)
+      ? "Revisando prácticas…"
+      : b.form?.dataset.action?.startsWith("submit:")
+        ? "Analizando soporte…"
+        : "Consultando Stellar…";
   }, 480);
   try {
     await fn();
@@ -1679,6 +1730,42 @@ dialog.addEventListener("submit", (e) => {
       });
       return;
     }
+    if (["diagnose", "finishSchool", "personalize"].includes(action)) {
+      const answers = Array.from({ length: 6 }, (_, i) =>
+        Number(d["answer" + i]),
+      );
+      const context = [0, 1, 2].map((i) => Number(d["level" + i]));
+      await post({ action, answers, context, consent: d.consent === "on" });
+      document.querySelector("#school")?.scrollIntoView({ block: "start" });
+      if (action === "finishSchool")
+        modal(
+          "Tu aprendizaje",
+          comparison(p.learning) + btn("close", "Volver a la Escuela"),
+        );
+      else
+        modal(
+          "Tu ruta Renova",
+          badge(esc(p.learning.route.engine)) +
+            (p.learning.route.fallback
+              ? "<p>Gemini no respondió. Usamos recomendaciones locales.</p>"
+              : "") +
+            "<p>Te recomendamos empezar por <b>" +
+            lessons[p.learning.route.order[0]][0] +
+            "</b>.</p><p>" +
+            esc(p.learning.route.tips[p.learning.route.order[0]]) +
+            "</p>" +
+            (p.plan
+              ? canFinish()
+                ? btn("finishSchool", "Medir mi aprendizaje")
+                : btn(
+                    "lesson:" + routeOrder().find((i) => !p.work?.[i]),
+                    "Ir a la práctica",
+                  )
+              : btn("publish", "Preparar mi proyecto")) +
+            btn("close", "Ver mi diagnóstico", "text"),
+        );
+      return;
+    }
     if (action === "lesson") {
       await post({
         ...d,
@@ -1687,10 +1774,10 @@ dialog.addEventListener("submit", (e) => {
         step: Number(d.step),
         balance: Number(d.balance),
       });
-      const next = [0, 1, 2].find((i) => !p.work[i]);
+      const next = routeOrder().find((i) => !p.work[i]);
       modal(
         "¡Práctica completada!",
-        `<p>${["Ya tienes una invitación para compartir tu proyecto.", "Definiste cómo comprobar una entrega.", "Ya puedes distinguir el dinero liberado del dinero en custodia."][Number(id)]}</p>${next === undefined ? btn("coach", icon("sparkles") + "Revisar con el Coach") : btn("lesson:" + next, "Continuar con " + lessons[next][0])}${btn("close", "Cerrar", "text")}`,
+        `<p>${["Ya tienes una invitación para compartir tu proyecto.", "Definiste cómo comprobar una entrega.", "Ya puedes distinguir el dinero liberado del dinero en custodia."][Number(id)]}</p>${canFinish() ? btn("finishSchool", "Medir mi aprendizaje") : ""}${next === undefined ? btn("coach", icon("sparkles") + "Revisar con el Coach") : btn("lesson:" + next, "Continuar con " + lessons[next][0])}${btn("close", "Cerrar", "text")}`,
       );
       return;
     }
@@ -1800,6 +1887,7 @@ async function init() {
   const data = await api("/api");
   if (data.workspace && !showcase)
     ({ workspace, orgViews } = await import("./workspace.js"));
+  kit = data.learningKit;
   projects = data.projects;
   vision = data.vision;
   aiDemo = data.aiDemo;
@@ -2384,4 +2472,139 @@ function reportForm() {
     $("#resultUpload").hidden = !!source.value;
     $("#resultUpload input").required = !source.value;
   };
+}
+
+// Las prácticas siguen abiertas a expedientes que ya habían empezado la Escuela.
+let kit;
+const routeOrder = () => p.learning?.route.order || [0, 1, 2];
+function canDiagnose() {
+  return (
+    kit &&
+    p?.org &&
+    !p.learning &&
+    !p.lessons.length &&
+    !p.requested &&
+    !p.sealed &&
+    !p.id
+  );
+}
+function canFinish() {
+  return (
+    kit &&
+    p?.learning &&
+    !p.learning.after &&
+    p.lessons.length === 3 &&
+    !p.requested &&
+    !p.sealed &&
+    !p.id
+  );
+}
+function learningConsent(required = false) {
+  return `<label class="choice"><input name="consent" type="checkbox" ${required ? "required" : ""}>Autorizo a Gemini a personalizar mi ruta con la línea de trabajo, nivel de autonomía, aciertos, temas por reforzar y, si existe, título del proyecto, meta y primer hito. Puede consumir cuota.</label>`;
+}
+function measureSchool(before) {
+  const phase = before ? "before" : "after";
+  const choose = (name, question, options) =>
+    `<fieldset class="learnQuestion"><legend>${esc(question)}</legend>${options.map((v, i) => `<label class="choice"><input type="radio" name="${name}" required value="${i}">${esc(v)}</label>`).join("")}</fieldset>`;
+  const cards = kit.modules
+    .map(
+      (title, i) => `<section class="quizStep stack" ${i ? "hidden" : ""}>
+ <div class="line wraprow"><h3 tabindex="-1">${esc(title)}</h3>${badge(i + 1 + " de 3")}</div>
+ <progress value="${i + 1}" max="3" aria-label="Sección"></progress>
+ ${!i ? "<small>" + (before ? "Responde según lo que sabes hoy. Hay dos situaciones por módulo y una pregunta de experiencia que no suma puntos." : "Son seis situaciones nuevas. Se guardará una única medición final. Los aciertos no determinan tu sello.") + "</small>" : ""}
+ ${before ? choose("level" + i, "¿Cómo trabajan hoy en esta área?", kit.contexts) : ""}
+ ${kit[phase]
+   .slice(i * 2, i * 2 + 2)
+   .map((q, j) => choose("answer" + (i * 2 + j), q.question, q.options))
+   .join("")}
+ ${i === 2 && before ? (vision ? learningConsent() : "<small>Ruta con reglas locales. Gemini no está configurado en esta sesión.</small>") : ""}
+ <div class="line">${i ? btn("quizBack", "Atrás", "outline") : ""}${i < 2 ? btn("quizNext", "Continuar") : '<button class="btn">' + (before ? "Ver mi ruta" : "Comparar resultados") + "</button>"}</div>
+ </section>`,
+    )
+    .join("");
+  modal(
+    before ? "Diagnóstico inicial" : "Evaluación de cierre",
+    '<form class="stack" data-action="' +
+      (before ? "diagnose" : "finishSchool") +
+      '">' +
+      cards +
+      "</form>",
+  );
+}
+function turnQuiz(direction) {
+  const cards = [...dialog.querySelectorAll(".quizStep")],
+    i = cards.findIndex((s) => !s.hidden);
+  if (direction > 0) {
+    const missing = cards[i].querySelector("input:invalid");
+    if (missing) {
+      missing.reportValidity();
+      return;
+    }
+  }
+  const next = cards[i + direction];
+  if (!next) return;
+  cards[i].hidden = true;
+  next.hidden = false;
+  next.querySelector("h3").focus({ preventScroll: true });
+  dialog.scrollTop = 0;
+}
+function comparison(learning) {
+  const { before, after } = learning;
+  const change = after ? after.total - before.total : 0;
+  const delta =
+    change === 0
+      ? "Mismo total"
+      : change > 0
+        ? "+" + change + " aciertos"
+        : change + " aciertos";
+  const gap = (after || before).correct.flatMap((ok, i) =>
+    ok ? [] : [kit.skills[i]],
+  );
+  return `<div class="learningScores stack">
+ <div class="line wraprow"><h3>${after ? "Antes y después" : "Punto de partida"}</h3>${badge(after ? delta : before.total + " de 6 aciertos", change < 0 ? "warm" : "")}</div>
+ ${after ? "<strong>De " + before.total + " a " + after.total + " aciertos de 6</strong>" : ""}
+ <div class="scoreGrid"><b>Competencia</b><b>Antes</b><b>Después</b>
+ ${kit.modules.map((label, i) => `<div><b>${label}</b><small>${kit.contexts[learning.context[i]]}</small></div><span>${before.counts[i]} / 2</span><span>${after ? after.counts[i] + " / 2" : "—"}</span>`).join("")}</div>
+ <small>Inicio · ${time(before.date)}${after ? " · Cierre · " + time(after.date) : ""}. Mismo criterio, dos situaciones por módulo. La autonomía inicial es autodeclarada.</small>
+ ${gap.length ? '<div class="hint"><b>Para reforzar</b><ul>' + gap.map((item) => "<li>" + esc(item) + "</li>").join("") + "</ul></div>" : "<p>Aplicaste correctamente las seis situaciones. Comparte el método con tu equipo.</p>"}
+ <small>Esta medición orienta el aprendizaje. El Coach evalúa las prácticas por separado y Fundación decide sobre el sello.</small>
+ </div>`;
+}
+function learningSummary() {
+  if (!kit || !p.org) return "";
+  const data = p.learning,
+    editing = page === "route" && !p.sealed && !p.requested && !p.id;
+  const past = (p.schoolHistory || [])
+    .map(
+      (v) =>
+        "<details><summary>Medición anterior · " +
+        esc(v.title) +
+        "</summary>" +
+        comparison(v) +
+        "</details>",
+    )
+    .join("");
+  if (!data) {
+    if (editing && canDiagnose())
+      return (
+        past +
+        '<div class="learningScores stack"><h3>¿Por dónde empezar?</h3><p>Responde tres secciones cortas antes de guardar tu primera práctica. Descubre qué fortalecer y compara tu avance al terminar.</p>' +
+        btn("diagnose", "Hacer diagnóstico inicial") +
+        "</div>"
+      );
+    return (
+      past +
+      "<small>Sin diagnóstico previo. No se puede calcular el cambio en este ciclo.</small>"
+    );
+  }
+  const { route, after } = data;
+  return (
+    past +
+    comparison(data) +
+    `<div class="line wraprow"><h3>Ruta recomendada</h3>${badge(esc(route.engine))}</div>
+ <p>${route.order.map((i) => kit.modules[i]).join(" → ")}</p>
+ ${route.fallback ? '<p class="hint">Gemini no pudo responder. Conservamos tus aciertos y usamos una ruta local.</p>' : ""}
+ ${editing && !after && vision ? btn("personalize", icon("sparkles") + " Personalizar con Gemini", "outline") : ""}
+ ${editing && canFinish() ? btn("finishSchool", "Medir mi aprendizaje") : ""}`
+  );
 }

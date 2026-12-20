@@ -2752,3 +2752,88 @@ dialog:has(.allocation) {
     animation: none !important;
   }
 }
+
+.schoolbox {
+  scroll-margin-top: 110px;
+}
+.learningScores {
+  padding: clamp(14px, 3vw, 24px);
+  border-radius: 20px;
+  background: linear-gradient(125deg, #e6f5ec, #fcfae9);
+  border: 1px solid #cee5d4;
+}
+.scoreGrid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto auto;
+  align-items: center;
+  gap: 14px;
+  font-size: 14px;
+}
+.scoreGrid small {
+  display: block;
+  font-weight: 400;
+}
+.scoreGrid span {
+  background: white;
+  color: var(--green);
+  text-align: center;
+  font-weight: 700;
+  padding: 10px 5px;
+  border-radius: 12px;
+}
+.scoreGrid span:nth-child(3n) {
+  background: #d2eada;
+}
+.practiceTip {
+  display: block;
+  padding: 12px 15px;
+  background: #eff7ee;
+  border-radius: 12px;
+  color: #14583d;
+}
+.quizStep[hidden] {
+  display: none !important;
+}
+.quizStep progress {
+  width: 100%;
+  height: 9px;
+  accent-color: var(--green);
+}
+.learnQuestion {
+  border: 0;
+  min-width: 0;
+  padding: 0;
+  margin: 0;
+}
+.learnQuestion legend {
+  font-weight: 700;
+  margin-bottom: 8px;
+  padding: 0;
+}
+.learnQuestion .choice {
+  margin: 5px 0;
+  font-weight: 500;
+  padding: 10px;
+  cursor: pointer;
+}
+.learnQuestion input {
+  flex: none;
+}
+@media (max-width: 480px) {
+  .scoreGrid {
+    gap: 8px;
+    font-size: 13px;
+  }
+  .scoreGrid small {
+    font-size: 12px;
+  }
+  .schoolbox,
+  .learningScores {
+    min-width: 0;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .quizStep:not([hidden]) {
+    animation: appear 0.22s ease-out;
+  }
+}
