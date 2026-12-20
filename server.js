@@ -158,6 +158,7 @@ const app = createServer(async (req, res) => {
       if (path === "/api")
         return send(200, {
           projects: projects.map(withCodes),
+          workspace: true,
           sample,
           vision: configured(),
           aiDemo:

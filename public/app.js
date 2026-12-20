@@ -1,3 +1,5 @@
+let workspace,
+  orgViews = [];
 import { portfolio, giftStatus } from "./panel.js";
 import {
   payout,
@@ -71,6 +73,7 @@ function restore() {
   const selected = projects.find((x) => x.key === (key || view));
   if (selected) p = selected;
   const valid = [
+    ...(!showcase && selected?.org ? orgViews : []),
     "route",
     "foundation",
     "campaign",
@@ -127,6 +130,10 @@ async function post(data) {
     body: JSON.stringify({ key: p?.key, ...data }),
   });
   projects = [p, ...projects.filter((x) => x.key !== p.key)];
+  if (data.action === "saveInstitution" && p.orgKey) {
+    projects = (await api("/api")).projects;
+    p = projects.find((x) => x.key === p.key);
+  }
 
   dialog.close();
   render();
@@ -354,14 +361,37 @@ function aiPreview() {
  ${[result, mismatch].map((r, i) => `<div class="signal ${r.level} stack"><div class="line wraprow"><b>Presupuesto ${cop(i ? 350000 : 250000)}</b><strong><span></span>${{ green: "Coherente", yellow: "Revisar", red: "Inconsistente" }[r.level]} · ${r.score}/100</strong></div><p>${[...r.alerts, ...r.good].map(esc).join(" · ")}</p></div>`).join("")}
  <small>Gemini recomienda. La Fundación revisa y Tesorería firma el pago.</small></section>`;
 }
+function office() {
+  return workspace({
+    p,
+    projects,
+    page,
+    btn,
+    icon,
+    esc,
+    cop,
+    badge,
+    form,
+    field,
+    num,
+    area,
+    post,
+    goto,
+    notice,
+    select: (key) => {
+      p = projects.find((x) => x.key === key);
+    },
+    metricCards,
+  });
+}
 function route() {
   if (showcase)
     return `<section class="center school"><div class="eyebrow">Organización · Expediente de prueba</div><h1>${esc(p.name)}</h1><div class="box stack">${badge("Sello Renova otorgado")}${bio()}${outlinePlan()}${btn("jury", "Probar el recorrido")}${btn("manage", "Explorar entregas y pagos", "outline")}</div>${classroom()}${documents(true)}</section>`;
-  const top = `<div class="line wraprow"><div class="eyebrow">${icon("sprout")} Organización</div>${btn("new", icon("plus") + "Crear perfil", "outline")}</div>`;
+  const top = `<div class="line wraprow"><div class="eyebrow">${icon("sprout")} Organización</div>${btn("new", icon("plus") + "Crear perfil", "outline")}</div>${workspace && p?.org ? office().nav() : ""}`;
   if (!p)
     return `<section class="center">${top}${heading("Tu camino en Renova", "Crea el perfil de tu organización para preparar tu primer proyecto.")}</section>`;
   if (p.id)
-    return `<section class="center school">${top}<section class="welcomeOrg stack"><h1>Tu espacio en Renova</h1><p>¿Primera vez aquí? Crea tu perfil y aprende a preparar un proyecto con la Escuela Renova.</p><div>${btn("new", "Empezar con mi organización" + icon("arrow-right"))}</div></section>
+    return `<section class="center school">${top}<section class="welcomeOrg stack"><h1>${esc(p.name)}</h1><p>Gestiona tu campaña, prepara propuestas y lleva el registro de tus gastos.</p><div>${workspace && p.org ? btn("addProject", icon("plus") + " Nuevo proyecto") : btn("new", "Crear perfil")}</div></section>
  <div class="box stack"><div class="line wraprow"><h2>Continuar un proyecto</h2>${btn("projects", "Cambiar proyecto", "text")}</div><strong>${esc(p.name)}</strong><p>${esc(p.title)}</p>${badge(icon("badge-check") + "Sello Renova")}${btn("manage", "Gestionar campaña y evidencias")}${resultsCard(p, true)}${p.org ? btn("portfolio", "Mi portafolio", "outline") : ""}</div></section>`;
   const locked = p.requested || p.sealed,
     done = Object.keys(p.docs || {}).length;
@@ -716,7 +746,7 @@ function render() {
   $(".guide").hidden = page === "home";
   $("nav").innerHTML = [
     ["home", "Inicio"],
-    ["route", "manage"].includes(page)
+    ["route", "manage", ...orgViews].includes(page)
       ? ["route", "Mi proyecto"]
       : page === "foundation"
         ? ["foundation", "Panel"]
@@ -740,6 +770,10 @@ function render() {
       ),
     )
     .join("");
+  if (orgViews.includes(page)) {
+    main.innerHTML = office().render();
+    return;
+  }
   main.innerHTML = {
     home,
     explore,
@@ -780,6 +814,7 @@ async function compare(hex) {
 async function perform(action, b) {
   const [a, k] = action.split(":"),
     i = Number(k);
+  if (workspace && p?.org && office().act(a, k, b)) return;
   const s = p?.steps[Number.isInteger(i) ? i : pending()];
   switch (a) {
     case "panel":
@@ -1080,8 +1115,12 @@ async function perform(action, b) {
           .map((x) =>
             btn(
               "pick:" + x.key,
-              esc(x.title ? x.name + " · " + x.title : x.name) +
-                (x.id ? "" : x.sealed ? " · Con sello" : " · Borrador"),
+              esc(
+                x.name +
+                  (x.title || x.plan?.title || x.draftTitle
+                    ? " · " + (x.title || x.plan?.title || x.draftTitle)
+                    : ""),
+              ) + (x.id ? "" : x.sealed ? " · Con sello" : " · Borrador"),
               "choice " + (p?.key === x.key ? "selected" : ""),
             ),
           )
@@ -1186,6 +1225,7 @@ async function perform(action, b) {
           ? sample
           : JSON.parse(localStorage.getItem(planKey()) || "null") ||
             p.plan || {
+              title: p.draftTitle,
               steps: [{}],
             };
       form(
@@ -1507,6 +1547,7 @@ dialog.addEventListener("submit", (e) => {
     const fd = new FormData(form),
       d = Object.fromEntries(fd);
     const [action, id] = form.dataset.action.split(":");
+    if (workspace && p?.org && (await office().submit(action, id, d))) return;
     if (action === "create" || action === "identity") {
       await post({ ...d, action });
       goto("route");
@@ -1757,6 +1798,8 @@ dialog.addEventListener("submit", (e) => {
 });
 async function init() {
   const data = await api("/api");
+  if (data.workspace && !showcase)
+    ({ workspace, orgViews } = await import("./workspace.js"));
   projects = data.projects;
   vision = data.vision;
   aiDemo = data.aiDemo;
