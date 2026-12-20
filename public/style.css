@@ -2129,3 +2129,238 @@ dialog input[type="file"]::file-selector-button {
     width: 110px;
   }
 }
+
+.desk {
+  gap: 24px;
+  overflow-wrap: anywhere;
+}
+.desk h1 {
+  font-size: clamp(32px, 4vw, 48px);
+  margin: 8px 0;
+}
+.deskNav,
+.stats,
+.deskGrid,
+.panelFilters {
+  display: grid;
+  gap: 16px;
+}
+.deskNav {
+  grid-template-columns: repeat(6, 1fr);
+  background: white;
+  border: 1px solid var(--line);
+  border-radius: 20px;
+  padding: 7px;
+  gap: 4px;
+}
+.deskTab {
+  border-radius: 14px;
+  padding: 14px 6px;
+  font-size: 15px;
+}
+.deskTab:hover,
+.record:hover,
+.meterLink:hover {
+  background: var(--cream);
+}
+.deskTab[aria-current] {
+  background: var(--green);
+  color: white;
+}
+.deskTab b {
+  border-radius: 20px;
+  background: var(--sun);
+  color: var(--ink);
+  min-width: 21px;
+  font-size: 13px;
+}
+.stats {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+.metric {
+  display: grid;
+  justify-content: start;
+  justify-items: start;
+  text-align: left;
+  background: var(--mint);
+  padding: 22px;
+  border-radius: 20px;
+  color: var(--ink);
+}
+.metric:first-child {
+  background: var(--green);
+  color: white;
+}
+.metric:nth-child(3) {
+  background: #e4effc;
+}
+.metric:last-child {
+  background: #ffedc4;
+}
+.metric:hover {
+  transform: translateY(-3px);
+  color: var(--ink);
+}
+.metric:first-child:hover {
+  color: white;
+}
+.metric strong {
+  font: 700 clamp(24px, 3vw, 36px)/1.15 Bric;
+  letter-spacing: -0.04em;
+}
+.metric span:last-child {
+  font-size: 14px;
+  font-weight: 500;
+}
+.metric svg {
+  margin-right: 4px;
+}
+.deskGrid {
+  grid-template-columns: 1.45fr 1fr;
+}
+.desk .box {
+  align-content: start;
+}
+.record {
+  border-top: 1px solid var(--line);
+  text-align: left;
+  display: grid;
+  grid-template-columns: auto 1fr auto auto;
+  gap: 16px;
+  padding: 16px 4px;
+  align-items: center;
+}
+.record[hidden] {
+  display: none;
+}
+.recordText {
+  display: grid;
+  gap: 3px;
+  min-width: 0;
+}
+.recordText strong {
+  font-size: 18px;
+}
+.recordText small {
+  font-weight: 500;
+}
+.recordText small:first-child {
+  font-weight: 800;
+  color: var(--green);
+}
+.recordMeta {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+}
+.recordMeta:empty {
+  display: none;
+}
+.record .round {
+  background: var(--mint);
+  color: var(--green);
+}
+.meterLink {
+  display: grid;
+  justify-content: stretch;
+  text-align: left;
+  gap: 6px;
+}
+.meterLink b {
+  color: var(--green);
+}
+.meterLink progress {
+  width: 100%;
+  height: 9px;
+  border: 0;
+  border-radius: 10px;
+  overflow: hidden;
+  accent-color: var(--green);
+}
+.meterLink progress::-webkit-progress-bar {
+  background: #ecf1ed;
+}
+.meterLink progress::-webkit-progress-value {
+  background: #16a47a;
+  border-radius: 10px;
+}
+.deskDetail {
+  width: min(790px, 100%);
+  margin: auto;
+}
+.deskDetail > .text {
+  justify-self: start;
+  text-align: left;
+}
+.panelFilters {
+  grid-template-columns: 1.3fr 1fr;
+  gap: 10px;
+}
+@media (max-width: 1050px) {
+  .deskNav {
+    grid-template-columns: repeat(3, 1fr);
+  }
+  .deskGrid {
+    grid-template-columns: 1fr;
+  }
+  .stats {
+    grid-template-columns: repeat(2, 1fr);
+  }
+}
+@media (max-width: 700px) {
+  .deskNav {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .deskTab {
+    gap: 5px;
+    font-size: 13px;
+    padding: 12px 0;
+  }
+  .deskTab svg {
+    width: 16px;
+  }
+  .stats {
+    gap: 8px;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .metric {
+    padding: 14px 10px;
+    font-size: 14px;
+  }
+  .metric strong {
+    font-size: clamp(19px, 5.6vw, 25px);
+  }
+  .metric span:last-child {
+    font-size: 12px;
+  }
+  .record {
+    grid-template-columns: 1fr auto;
+    gap: 8px;
+  }
+  .record .round {
+    display: none;
+  }
+  .recordMeta {
+    grid-row: 2;
+    flex-wrap: wrap;
+    gap: 6px;
+  }
+  .record > svg {
+    grid-column: 2;
+    grid-row: 1;
+  }
+  .panelFilters {
+    width: 100%;
+    grid-template-columns: 1fr;
+  }
+  .desk .box {
+    padding: 16px;
+  }
+  .desk .line {
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+  .desk .pill {
+    white-space: normal;
+  }
+}

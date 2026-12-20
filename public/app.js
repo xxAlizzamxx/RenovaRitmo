@@ -1,3 +1,4 @@
+import { portfolio, giftStatus } from "./panel.js";
 import {
   categories,
   category,
@@ -76,15 +77,17 @@ function restore() {
     true,
   );
 }
-function goto(view, restoreOnly = false) {
+function goto(view, restoreOnly = false, panelPath = "") {
   page = ["campaign", "manage"].includes(view) && !p?.id ? "route" : view;
   tab = 0;
   const hash =
-    page === "home"
-      ? ""
-      : ["explore", "impact"].includes(page)
-        ? "#" + page
-        : "#" + page + "/" + (p?.key || "");
+    page === "foundation"
+      ? "#foundation" + (panelPath ? "/" + panelPath : "")
+      : page === "home"
+        ? ""
+        : ["explore", "impact"].includes(page)
+          ? "#" + page
+          : "#" + page + "/" + (p?.key || "");
   if (!restoreOnly && hash !== location.hash)
     history.pushState(null, "", location.pathname + hash);
   dialog.close();
@@ -413,72 +416,168 @@ function exercise(i) {
   };
   f.oninput();
 }
-function reviewCards() {
-  return p.steps
-    .map((s, i) => {
-      if (s.released || !s.digest) return "";
-      return `<section class="stack hint">
- <h3>Hito ${i + 1} · ${esc(s.title)}</h3>
- <p>Presupuesto bruto ${cop(s.amount)} COP · ${xlm(s.amount * 1000)}</p>
- ${signal(s)}${proofInfo(s)}
+const areas = {
+  summary: ["Resumen", "layout-dashboard"],
+  orgs: ["Organizaciones", "users-round"],
+  campaigns: ["Campañas", "megaphone"],
+  gifts: ["Donaciones", "heart"],
+  proofs: ["Evidencias", "file-check-2"],
+  payments: ["Pagos", "landmark"],
+};
+const panelLink = (row) =>
+  [row.area, row.project.key, row.ref].filter(Boolean).join("/");
+function panelRow(r, task = false) {
+  const x = r.project,
+    d = r.detail;
+  const subtitle =
+    r.area === "campaigns"
+      ? x.name + " · " + percent(x.raised, x.goal) + "% de la meta"
+      : r.area === "orgs"
+        ? d
+        : x.title +
+          " · " +
+          (r.area === "gifts" ? time(d.date) : "Hito " + (Number(r.ref) + 1));
+  const amount = r.area === "campaigns" ? x.raised : d?.amount;
+  return btn(
+    "panel:" + panelLink(r),
+    `<span class="round">${icon(areas[r.area][1])}</span>
+ <span class="recordText">${task ? `<small>${r.task}</small>` : ""}<strong>${esc(r.title)}</strong><small>${esc(subtitle)}</small></span>
+ <span class="recordMeta">${amount != null ? cop(amount) : ""}${task ? "" : badge(esc(r.status), r.task ? "warm" : "")}</span>${icon("chevron-right")}`,
+    "record",
+    `data-state="${esc(r.status)}"`,
+  );
+}
+function dashboardSummary({ sections, tasks, raised, paid, held, review }) {
+  const stats = [
+    ["Recaudado", raised, "Aportes confirmados", "heart", "gifts"],
+    ["En custodia", held, "En espera de pago", "shield-check", "campaigns"],
+    ["Pagado bruto", paid, "Incluye comisiones", "landmark", "payments"],
+    ["Por revisar", review, "Fuera del recaudo", "clock-3", "gifts"],
+  ];
+  const active = sections.campaigns.filter((r) => r.status === "En recaudo");
+  return `<div class="stats">${stats.map(([label, value, hint, symbol, area]) => btn("panel:" + area, `<span>${icon(symbol)} ${label}</span><strong>${cop(value)}</strong><span>${hint}</span>`, "metric")).join("")}</div>
+ <div class="deskGrid"><section class="box stack"><div class="line"><h2>Por atender</h2>${badge(tasks.length + " pendientes", "warm")}</div>
+ ${tasks.map((r) => panelRow(r, true)).join("") || "<p>Estás al día. Aquí aparecerán las próximas revisiones y firmas.</p>"}
+ </section><section class="box stack"><div class="line"><h2>Campañas</h2>${btn("panel:campaigns", "Ver todas", "text mini")}</div>
+ <small>${active.length} en recaudo · ${sections.campaigns.length} publicadas</small>
  ${
-   s.approved
-     ? explorer(s.approved, "Aprobación confirmada") +
-       btn("pay:" + i, "Tesorería · Liberar " + xlm(s.amount * 1000))
-     : '<div class="row wraprow">' +
-       btn("reject:" + i, "Pedir corrección", "outline") +
-       btn("authorize:" + i, "Aprobar evidencia") +
-       "</div>"
- }
- </section>`;
-    })
-    .join("");
+   active
+     .slice()
+     .sort(
+       (a, b) =>
+         b.project.raised / b.project.goal - a.project.raised / a.project.goal,
+     )
+     .slice(0, 4)
+     .map(
+       (r) =>
+         `<button class="meterLink" data-a="panel:${panelLink(r)}"><span class="line">${esc(r.title)}<b>${percent(r.project.raised, r.project.goal)}%</b></span><progress value="${r.project.raised}" max="${r.project.goal}"></progress></button>`,
+     )
+     .join("") || "<p>Sin campañas en recaudo.</p>"
+ }</section></div>
+ <section class="box stack"><div class="line"><h2>Últimos aportes confirmados</h2>${btn("panel:gifts", "Ver todos", "text mini")}</div>
+ ${
+   sections.gifts
+     .filter((r) => r.status === "Confirmado")
+     .slice(0, 3)
+     .map((r) => panelRow(r))
+     .join("") || "<p>Aún no se han recibido aportes.</p>"
+ }</section>`;
+}
+function panelList(area, rows) {
+  const states = [...new Set(rows.map((r) => r.status))];
+  return `<section class="box stack"><div class="line wraprow"><h2>${areas[area][0]}</h2>
+ <div class="panelFilters"><input id="panelQuery" type="search" placeholder="Buscar en ${areas[area][0].toLowerCase()}" aria-label="Buscar registros">
+ <select id="panelState" aria-label="Filtrar por estado"><option value="">Todos los estados</option>${states.map((s) => `<option>${esc(s)}</option>`).join("")}</select></div></div>
+ <small id="matches" aria-live="polite">${rows.length ? rows.length + " registros" : "Todavía no hay registros en esta sección."}</small>
+ ${rows.map((r) => panelRow(r)).join("")}</section>`;
+}
+main.addEventListener("input", (e) => {
+  if (!e.target.matches("#panelQuery,#panelState")) return;
+  const norm = (s) =>
+    s
+      .normalize("NFD")
+      .replace(/\p{Diacritic}/gu, "")
+      .toLowerCase()
+      .trim();
+  const term = norm($("#panelQuery").value),
+    status = $("#panelState").value;
+  let count = 0;
+  for (const row of main.querySelectorAll(".record")) {
+    row.hidden =
+      !!(status && row.dataset.state !== status) ||
+      !norm(row.textContent).includes(term);
+    if (!row.hidden) count++;
+  }
+  $("#matches").textContent = count
+    ? count + " registros"
+    : "Sin coincidencias. Prueba con otro nombre o estado.";
+});
+function detailBody(r) {
+  const s = r.detail,
+    i = Number(r.ref);
+  switch (r.area) {
+    case "orgs":
+      if (p.requested && !p.sealed) return application();
+      return `<section class="box stack">${bio()}${p.feedback ? "<p>" + esc(p.feedback) + "</p>" : ""}${p.id ? btn("panel:campaigns/" + p.key, "Ver campaña") : outlinePlan() || "<p>Sin plan publicado.</p>"}</section>${p.org ? documents(true) : ""}${p.work ? classroom() : ""}`;
+    case "campaigns":
+      return `<div class="box stack"><p>${esc(p.story)}</p>${milestones(p)}${btn("panel:orgs/" + p.key, esc(p.name) + " · Ver organización", "text")}</div>${balance()}<h2>Hitos y entregables</h2>${p.steps.map((h, j) => `<section class="box stack"><h3>${j + 1}. ${esc(h.title)} · ${cop(h.amount)}</h3><p>${esc(h.deliverable)}</p>${h.digest || h.note ? btn("panel:proofs/" + p.key + "/" + j, "Ver evidencia", "outline") : badge("Sin evidencia", "gray")}</section>`).join("")}<h2>Operaciones</h2>${historyView()}`;
+    case "gifts": {
+      const confirmed = r.status === "Confirmado";
+      const req = confirmed
+        ? p.requests?.find((x) => x.hash && x.hash === s.hash)
+        : s;
+      return `<div class="box stack"><h3>${cop(s.amount)} COP</h3>${req ? card(req) : time(s.date)}
+ ${confirmed ? btn("receipt:" + p.log.indexOf(s), "Ver comprobante") : r.status === "Pendiente" ? "<p>Revisa las alertas de prueba y registra el motivo de tu decisión. El donante confirma el envío después de la autorización.</p>" + btn("reviewGift:" + s.id, "Revisar aporte") : r.status === "Por conciliar" ? "<p>Comprueba el saldo y el historial antes de reintentar el aporte.</p>" + btn("verify", "Verificar saldo en Stellar") : ""}</div>`;
+    }
+    default: {
+      const pay = "panel:payments/" + p.key + "/" + i;
+      return `<section class="box stack"><h3>Hito ${i + 1} · ${cop(s.amount)} COP</h3><p>${esc(s.deliverable)}</p>
+ ${s.digest ? signal(s) + proofInfo(s) : "<p>Corrección solicitada · " + esc(s.note) + "</p>"}
+ ${s.approved ? explorer(s.approved, "Aprobación confirmada") : ""}
+ ${
+   s.released
+     ? explorer(s.released, "Ver pago en Stellar") +
+       (multi()
+         ? `<p>Neto al colectivo · ${xlm(s.amount * 1000 - s.feeStroops)} · Comisión ${xlm(s.feeStroops)}</p>`
+         : "")
+     : s.approved
+       ? r.area === "payments"
+         ? btn("pay:" + i, "Tesorería · Revisar pago")
+         : btn(pay, "Ir a firma de Tesorería")
+       : s.digest
+         ? btn("reject:" + i, "Pedir corrección", "outline") +
+           (multi()
+             ? btn("authorize:" + i, "Aprobar evidencia")
+             : btn("approve", "Aprobar y liberar " + cop(s.amount)))
+         : ""
+ }</section>${balance()}`;
+    }
+  }
 }
 function foundation() {
-  if (!p)
-    return `<section class="center">${badge("Fundación")}${heading("Reciclando Sonrisas", "Todavía no hay organizaciones para revisar. Cuando una inicie su proyecto, aparecerá aquí.")}${btn("profiles", "Elegir perfil", "outline")}</section>`;
-  const i = pending(),
-    s = p.steps[i];
-  return `<section class="center">${badge("Fundación · Panel de prueba")}${heading("Reciclando Sonrisas", "Revisa la formación y las evidencias de " + esc(p.name) + ".")}<div class="stack">${projects
-    .filter(
-      (x) =>
-        x.key !== p.key &&
-        (x.requested ||
-          x.requests?.some(
-            (r) => r.status === "Pendiente" && Date.now() - r.date < 86400000,
-          )),
-    )
-    .map((x) =>
-      btn(
-        "inbox:" + x.key,
-        x.requested
-          ? "Revisar sello · " + esc(x.name)
-          : "Aportes por revisar · " + esc(x.title),
-        "outline",
-      ),
-    )
-    .join("")}</div>${requests(true)}
-
- ${p.sealed ? badge(icon("badge-check") + "Sello Renova otorgado") : application()}${
-   p.id
-     ? `<div class="stack">
- <div class="box stack"><h3>${esc(p.title)}</h3>
- ${
-   multi() && p.steps.some((x) => x.digest && !x.released)
-     ? "<h2>Revisión de evidencias</h2>" + reviewCards()
-     : s?.digest
-       ? `<p>Hito ${i + 1} · ${esc(s.title)} · ${cop(s.amount)} COP</p>${proofInfo(s)}
- <div class="row wraprow">${btn("reject", "Pedir corrección", "outline")}${btn("approve", "Aprobar y liberar " + cop(s.amount))}</div>`
-       : "<p>Sin evidencias pendientes de revisión.</p>" +
-         btn("campaign", "Ver campaña", "outline")
- }</div>
- ${balance()}<h2>Registro de operaciones</h2>${historyView()}</div>`
-     : p.sealed
-       ? '<div class="box">' +
-         btn("route", "Ver perfil de la organización") +
-         "</div>"
-       : ""
- }</section>`;
+  const data = portfolio(projects);
+  let [, area, key, ref = ""] = location.hash.split("/");
+  if (projects.some((x) => x.key === area)) {
+    key = area;
+    area = projects.find((x) => x.key === key).id ? "campaigns" : "orgs";
+  }
+  if (!Object.hasOwn(areas, area)) area = "summary";
+  const rows = data.sections[area];
+  const record = rows?.find((r) => r.project.key === key && r.ref === ref);
+  if (record) p = record.project;
+  return `<section class="desk stack"><div class="line wraprow"><div><div class="eyebrow">Reciclando Sonrisas</div><h1>Panel de la Fundación</h1><small>Stellar Testnet · Valores de prueba en COP</small></div>${btn("syncPanel", icon("refresh-cw") + "Actualizar", "outline")}</div>
+ <div class="deskNav">${Object.entries(areas)
+   .map(([id, [label, symbol]]) => {
+     const count = data.tasks.filter((r) => r.area === id).length;
+     return btn(
+       "panel:" + id,
+       icon(symbol) + label + (count ? `<b>${count}</b>` : ""),
+       "deskTab",
+       id === area ? 'aria-current="page"' : "",
+     );
+   })
+   .join("")}</div>
+ ${area === "summary" ? dashboardSummary(data) : record ? `<div class="deskDetail stack"><div class="line wraprow">${btn("panel:" + area, icon("arrow-left") + areas[area][0], "text")}${badge(esc(record.status), record.task ? "warm" : "")}</div><h2>${esc(record.title)}</h2>${!["campaigns", "orgs"].includes(area) ? btn("panel:campaigns/" + p.key, esc(p.title) + " · " + esc(p.name), "text") : ""}${detailBody(record)}</div>` : panelList(area, rows)}</section>`;
 }
 function proofInfo(s) {
   return `<p class="hint">${esc(s.summary)}</p><small>Huella SHA-256 del archivo</small><code>${s.digest}</code>
@@ -486,9 +585,13 @@ function proofInfo(s) {
 }
 function render() {
   document.body.dataset.page = page;
-  $(".tools .sq").hidden = ["home", "explore", "campaign", "impact"].includes(
-    page,
-  );
+  $(".tools .sq").hidden = [
+    "home",
+    "explore",
+    "campaign",
+    "impact",
+    "foundation",
+  ].includes(page);
   $(".profiles").innerHTML =
     icon("users-round") +
     (page === "home" ? "Elegir perfil" : "Cambiar perfil");
@@ -498,7 +601,7 @@ function render() {
     ["route", "manage"].includes(page)
       ? ["route", "Mi proyecto"]
       : page === "foundation"
-        ? ["projects", "Mis proyectos"]
+        ? ["foundation", "Panel"]
         : ["explore", "Proyectos"],
     ...(["campaign", "impact", "explore"].includes(page)
       ? [["impact", "Mi impacto"]]
@@ -558,6 +661,15 @@ async function perform(action, b) {
     i = Number(k);
   const s = p?.steps[Number.isInteger(i) ? i : pending()];
   switch (a) {
+    case "panel":
+      goto("foundation", false, k);
+      break;
+    case "syncPanel":
+      projects = (await api("/api")).projects;
+      p = projects.find((x) => x.key === p?.key) || projects[0];
+      render();
+      notice("Panel actualizado.");
+      break;
     case "inbox":
       p = projects.find((x) => x.key === k);
 
@@ -997,7 +1109,7 @@ ${vision ? '<label class="choice"><input type="checkbox" name="consent">Autorizo
         modal(
           "Pago confirmado",
           explorer(p.steps[i].released, "Ver pago en Stellar") +
-            btn("campaign", "Volver a campaña"),
+            btn("panel:payments", "Ver pagos"),
         );
         celebrate(
           "¡Pago liberado!",
@@ -1153,12 +1265,10 @@ dialog.addEventListener("submit", (e) => {
     }
     if (["requestSeal", "seal", "returnSeal"].includes(action)) {
       await post({ ...d, action });
-      goto(page);
+      if (page === "foundation") goto(page, false, "orgs");
+      else goto(page);
       if (action === "seal") {
-        modal(
-          "Sello Renova otorgado",
-          btn("route", "Volver a la organización"),
-        );
+        modal("Sello Renova otorgado", btn("panel:orgs", "Ver organizaciones"));
         celebrate(
           "¡Publicación habilitada!",
           "La organización ya puede publicar su campaña.",
@@ -1409,9 +1519,7 @@ function progressGift(step) {
   );
 }
 function card(r) {
-  const expired =
-    Date.now() - r.date >= 86400000 &&
-    ["Pendiente", "Autorizado"].includes(r.status);
+  const expired = giftStatus(r) === "Vencido";
   return `<div class="stack hint"><div class="line wraprow"><strong>${esc(r.profile)} · ${cop(r.amount)}</strong>${badge(expired ? "Vencido" : r.status, r.status === "Pendiente" ? "warm" : "")}</div>
 <small>${time(r.date)} · ${esc(r.origin)} · Titular final ${esc(r.owner)}</small>
 ${r.alerts.length ? "<p>" + r.alerts.map(esc).join(" · ") + "</p>" : ""}
@@ -1495,7 +1603,7 @@ const guides = {
     [
       "landmark",
       "Acompaña al colectivo",
-      "En Mis proyectos elige la organización. Revisa sus tres módulos antes de otorgar el sello.",
+      "Abre Organizaciones o elige una solicitud en Por atender. Revisa sus tres módulos antes de otorgar el sello.",
     ],
     [
       "shield-check",
