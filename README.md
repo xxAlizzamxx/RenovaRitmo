@@ -174,6 +174,26 @@ El panel **Por atender** reúne solicitudes de sello, donaciones, evidencias y f
 3. En **Pagos**, Tesorería revisa el bruto, la comisión y el neto. El servidor comprueba otra vez la huella y el estado. Una cuenta distinta firma la liberación. El hito pagado queda cerrado.
 4. En **Mi impacto**, el donante selecciona su perfil, consulta el comprobante y abre los pagos. Desde la campaña, **Verificar en Stellar** compara el registro local con la red. **Descargar informe verificable** guarda una copia HTML con enlaces y comparación de archivos.
 
+## Herramientas de la organización
+
+Desde **Organización → Mi proyecto** abre el portafolio, el banco o las finanzas. Para ensayar con datos ficticios ejecuta `npm run demo:organizacion` y abre [Banco de proyectos](http://127.0.0.1:4210/#bank/ecoritmo). El comando genera una copia temporal nueva con dos proyectos, sin leer las claves de la aplicación principal. Los cambios de la demo se guardan en esa copia y no aparecen al iniciar otra. Para trabajar con los expedientes habituales usa `npm start`.
+
+### Portafolio institucional
+
+Edita nombre, territorio, línea de trabajo, presentación, trayectoria, logros, aliados y enlace público. Puedes adjuntar un logo PNG o JPG de hasta 2 MB. El portafolio incluye campañas publicadas y resultados validados. Los nuevos proyectos reciben una copia del perfil vigente. Los expedientes anteriores conservan su identidad, documentos y sello. No se fusionan automáticamente organizaciones antiguas que tengan el mismo nombre.
+
+### Banco y convocatorias
+
+En **Nuevo proyecto** crea un borrador vinculado al portafolio. Guarda el plan con su meta y entregables antes de abrir la ficha. En **Patios verdes** hay un ejemplo con objetivos, población, indicadores, cronograma y presupuesto por unidades. La ficha admite avances parciales. Para marcarse completa requiere todos los campos, fechas y rubros que sumen exactamente el bruto de cada hito. El sistema no envía solicitudes a terceros.
+
+### Tablero financiero
+
+Consulta los totales de la organización y selecciona un proyecto para ver la ejecución por hito. En **Tambores para el cambio** el neto recibido es de $997.000 COP ilustrativos y los gastos ficticios suman $910.000. Quedan $87.000 disponibles. El saldo en custodia es independiente.
+
+Registra un gasto indicando hito pagado, fecha, concepto, importe y referencia de soporte. Si supera el neto recibido, el tablero identifica el faltante. Puedes anularlo con un motivo y conservar el historial. Estos registros internos no modifican Stellar ni sustituyen la validación documental.
+
+En las tres vistas puedes descargar una copia HTML autónoma o elegir **Guardar PDF** y usar la impresión del navegador. Revisa los documentos antes de compartirlos, especialmente si incluyen referencias internas de gastos.
+
 ## Impacto ambiental y social
 
 1. En **Organización → Mi proyecto → Crear plan**, define las metas pertinentes. Puedes elegir personas beneficiadas, jornadas, kilos de residuos recuperados, árboles sembrados, metros cuadrados restaurados y personas formadas. Las campañas antiguas permiten definir las metas una sola vez después de la publicación y lo indican en la ficha.

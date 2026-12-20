@@ -6,6 +6,7 @@
     "node": ">=22"
   },
   "scripts": {
+    "demo:organizacion": "npm run build:pages && node scripts/organization.js",
     "start:jurado": "node scripts/invitados.js",
     "start": "node server.js",
     "test": "node --test test/*.test.js",

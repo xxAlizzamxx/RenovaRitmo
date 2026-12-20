@@ -169,6 +169,47 @@ export function workspace({
       `<div class="netPlan stack"><b>Meta bruta · ${cop(q.goal)} COP</b><span>Neto previsto · ${cop(ledger(p).expected)} COP</span><small>Presupuesto ilustrativo. El desglose reparte los importes brutos. Considera la comisión al financiar los gastos. La ficha no se envía automáticamente a ninguna entidad.</small></div>`
     );
   }
+  function compareProjects() {
+    if (list.length < 2) return "";
+    const records = list.map((x) => ({ x, l: ledger(x) }));
+    const total = (key) =>
+      records.reduce((n, r) => n + Math.round(r.l[key] * 1000), 0) / 1000;
+    return (
+      '<section class="box stack"><h2>Finanzas de la organización</h2><small>Totales de los proyectos de este portafolio. Los borradores no aportan fondos y cada campaña conserva su propio saldo.</small><div class="moneyGrid">' +
+      [
+        ["Custodia", "held"],
+        ["Recibido neto", "received"],
+        ["Gastos", "spent"],
+      ]
+        .map(
+          ([label, key]) =>
+            "<div><small>" +
+            label +
+            "</small><strong>" +
+            cop(total(key)) +
+            "</strong></div>",
+        )
+        .join("") +
+      "</div>" +
+      records
+        .map(
+          ({ x, l }) =>
+            '<div class="line wraprow"><div><b>' +
+            esc(labelOf(x)) +
+            "</b><p>" +
+            (x.id
+              ? "Neto " + cop(l.received) + " · Gastos " + cop(l.spent)
+              : "Borrador · Presupuesto " + cop(l.budget)) +
+            "</p></div>" +
+            (x.key === p.key
+              ? badge("Proyecto actual")
+              : tools(btn("finance:" + x.key, "Consultar", "text"))) +
+            "</div>",
+        )
+        .join("") +
+      "</section>"
+    );
+  }
   function finance() {
     const l = ledger(p);
     const closed = p.expenses || [];
@@ -189,7 +230,8 @@ export function workspace({
             ? btn("addExpense", icon("plus") + " Registrar gasto")
             : ""),
       ) +
-      `<div class="cashSummary"><div><span>${l.available < 0 ? "Gastos sin cubrir" : "Disponible del neto recibido"}</span><strong>${cop(Math.abs(l.available))} COP</strong></div><small>Neto recibido menos gastos activos. La custodia sigue en el escrow. Las tarifas de red se pagan aparte.</small></div>
+      compareProjects() +
+      `<h2>Proyecto · ${esc(labelOf(p))}</h2><div class="cashSummary"><div><span>${l.available < 0 ? "Gastos sin cubrir" : "Disponible del neto recibido"}</span><strong>${cop(Math.abs(l.available))} COP</strong></div><small>Neto recibido menos gastos activos. La custodia sigue en el escrow. Las tarifas de red se pagan aparte.</small></div>
  <div class="moneyGrid">${stats.map(([label, n]) => "<div><small>" + label + "</small><strong>" + cop(n) + "</strong></div>").join("")}</div>
  <small>Valores ilustrativos en COP. Recaudado · ${cop(p.raised)}. Pendiente de recaudar · ${cop(l.budget - p.raised)}. Neto previsto al completar todos los pagos · ${cop(l.expected)}.</small>
  <h2>Presupuesto y ejecución</h2>${
