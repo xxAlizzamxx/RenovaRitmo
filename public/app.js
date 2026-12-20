@@ -7,6 +7,7 @@ import {
   searchCatalog,
   contributions,
 } from "./donor.js";
+const showcase = document.documentElement.hasAttribute("data-showcase");
 const $ = (s) => document.querySelector(s);
 const main = $("main"),
   dialog = $("dialog");
@@ -18,7 +19,7 @@ const esc = (v) =>
     .replaceAll('"', "&quot;")
     .replaceAll("'", "&#39;");
 const icon = (n) =>
-  `<svg aria-hidden="true"><use href="/icons.svg#${n}"></use></svg>`;
+  `<svg aria-hidden="true"><use href="./icons.svg#${n}"></use></svg>`;
 const cop = (n) => "$" + n.toLocaleString("es-CO");
 const time = (d) =>
   new Date(d).toLocaleString("es-CO", {
@@ -105,6 +106,11 @@ function goto(view, restoreOnly = false, panelPath = "") {
     );
 }
 async function api(url, options) {
+  if (showcase) {
+    if (options || url !== "/api")
+      throw Error("Este recorrido utiliza una campaña ya ejecutada.");
+    url = "./case.json";
+  }
   const res = await fetch(url, options);
   const data = await res.json();
   if (!res.ok) throw Error(data.error || "No se pudo realizar la operación.");
@@ -192,7 +198,7 @@ function balance() {
  <div class="line"><b class="dot held">En custodia</b><strong>${cop(p.raised - p.paid)} COP</strong></div>
  ${multi() ? `<details class="technical"><summary>Comisión y monto recibido ${icon("chevron-down")}</summary>${twSummary()}</details>` : ""}
  ${btn("verify", icon("scan-line") + "Verificar en Stellar", "outline")}
- <a class="mini" style="justify-content:center" href="/report?key=${p.key}" download>${icon("download")}Descargar informe verificable</a>
+ <a class="mini" style="justify-content:center" href="${showcase ? "./informe.html" : "/report?key=" + p.key}" download>${icon("download")}Descargar informe verificable</a>
  </aside>`;
 }
 function campaign() {
@@ -283,6 +289,15 @@ function outlinePlan() {
     : "";
 }
 function documents(admin = false) {
+  if (showcase)
+    return `<section class="box stack"><h2>Documentos del ensayo</h2>${Object.entries(
+      files,
+    )
+      .map(
+        ([key, [name]]) =>
+          `<a href="./Ensayo-${key}.pdf" target="_blank" rel="noopener">${name} · PDF ficticio ↗</a>`,
+      )
+      .join("")}</section>`;
   const count = Object.keys(p.docs || {}).length;
   return `<section class="box stack paper"><div class="line wraprow"><h2>Documentos</h2>${badge(count + " de 3")}</div>
  <small>Solo para la revisión local. Usa archivos ficticios sin datos personales. PDF, JPG o PNG de hasta 2 MB por archivo.</small>
@@ -305,6 +320,8 @@ function aiPreview() {
  <small>Gemini recomienda. La Fundación revisa y Tesorería firma el pago.</small></section>`;
 }
 function route() {
+  if (showcase)
+    return `<section class="center school"><div class="eyebrow">Organización · Expediente de prueba</div><h1>${esc(p.name)}</h1><div class="box stack">${badge("Sello Renova otorgado")}${bio()}${outlinePlan()}${btn("jury", "Probar el recorrido")}${btn("manage", "Explorar entregas y pagos", "outline")}</div>${classroom()}${documents(true)}</section>`;
   const top = `<div class="line wraprow"><div class="eyebrow">${icon("sprout")} Organización</div>${btn("new", icon("plus") + "Crear perfil", "outline")}</div>`;
   if (!p)
     return `<section class="center">${top}${heading("Tu camino en Renova", "Crea el perfil de tu organización para preparar tu primer proyecto.")}</section>`;
@@ -597,7 +614,7 @@ function foundation() {
 }
 function proofInfo(s) {
   return `<p class="hint">${esc(s.summary)}</p><small>Huella SHA-256 del archivo</small><code>${s.digest}</code>
- <div class="line wraprow"><a href="/proof/${s.digest}" download>Descargar archivo</a>${btn("compare", "Comprobar archivo", "text")}</div>`;
+ <div class="line wraprow"><a href="${proofUrl(s.digest)}" download>Descargar archivo</a>${btn("compare", "Comprobar archivo", "text")}</div>`;
 }
 function render() {
   document.body.dataset.page = page;
@@ -663,8 +680,10 @@ function form(title, action, content, label) {
 function milestone(s = {}) {
   return `<div class="hint stack budget">${field("Nombre del hito", "titleStep", s.title)}${num("Presupuesto en COP", "cost", esc(s.amount || ""))}${field("Entregable verificable", "deliverable", s.deliverable, 220)}${btn("remove", "Quitar hito", "text mini")}</div>`;
 }
+const proofUrl = (hex) =>
+  showcase ? "./proof/" + hex + ".txt" : "/proof/" + hex;
 async function compare(hex) {
-  const res = await fetch("/proof/" + hex);
+  const res = await fetch(proofUrl(hex));
   if (!res.ok) throw Error("No se encuentra el archivo.");
   const bytes = await crypto.subtle.digest("SHA-256", await res.arrayBuffer());
   return (
@@ -693,7 +712,8 @@ async function perform(action, b) {
       goto("foundation");
       break;
     case "jury":
-      window.open("/jurado", "_blank", "noopener");
+      if (showcase) location.assign("./recorrido.html");
+      else window.open("/jurado", "_blank", "noopener");
       break;
     case "tour":
       tour(i || 0);
@@ -831,6 +851,14 @@ async function perform(action, b) {
       );
       break;
     case "network":
+      if (showcase) {
+        modal(
+          "Stellar Testnet",
+          "<p>Estás explorando la campaña de prueba de EcoRitmo. Las operaciones ya se confirmaron en Testnet. Puedes comprobarlas sin conectar una billetera ni enviar fondos.</p>" +
+            btn("verify", "Abrir informe verificable"),
+        );
+        break;
+      }
       modal(
         "Stellar Testnet",
         "<p>Las campañas REST usan USDC y las anteriores usan XLM de Testnet. Cada unidad representa 10.000 COP de forma ilustrativa. No se mueve dinero real.</p><p>Este prototipo local permite alternar entre donante, organización y fundación. Las cuentas de demostración se firman en este servidor local. Trustless Work usa dos firmas distintas para aprobar y pagar.</p>",
@@ -1055,7 +1083,7 @@ async function perform(action, b) {
       modal(
         "Comprobante de aporte",
         `<article class="ticket">
- <div class="ticketHead"><div class="logo"><img src="/sonrisas.webp" alt="Reciclando Sonrisas"></div>${badge(icon("check") + "Confirmado")}</div>
+ <div class="ticketHead"><div class="logo"><img src="./sonrisas.webp" alt="Reciclando Sonrisas"></div>${badge(icon("check") + "Confirmado")}</div>
  <div class="ticketMain"><small>Renova Ritmo · Aporte de prueba</small>
  <strong class="big">${cop(e.amount)} COP</strong>
  <p>${xlm(e.amount * 1000)} · Stellar Testnet</p></div>
@@ -1173,6 +1201,10 @@ ${vision ? '<label class="choice"><input type="checkbox" name="consent">Autorizo
       );
       break;
     case "verify": {
+      if (showcase) {
+        window.open("./informe.html", "_blank", "noopener");
+        break;
+      }
       const { state, match } = await api("/check?key=" + p.key);
       modal(
         "Verificación en Stellar",
@@ -1709,9 +1741,9 @@ function home() {
  <div class="eyebrow">${icon("leaf")} Renova Ritmo</div>
  <h1>Hagamos crecer<br>las ideas de tu<br><em>comunidad<svg viewBox="0 0 360 20" preserveAspectRatio="none" aria-hidden="true"><path d="M4 16Q150 -4 354 10" stroke-width="7"/></svg></em></h1>
  <p>Con Reciclando Sonrisas, las comunidades del Atlántico aprenden, consiguen apoyo y hacen realidad sus proyectos ambientales.</p>
- ${btn("tour:0", icon("circle-play") + "Cómo funciona Renova", "watch")}
+ ${showcase ? `<p class="siteActions"><a class="btn" href="./recorrido.html">Probar el recorrido ${icon("arrow-right")}</a>${btn("profiles", "Explorar perfiles", "outline")}</p>` : btn("tour:0", icon("circle-play") + "Cómo funciona Renova", "watch")}
  </div>
- <div class="portrait"><img src="/equipo.webp" alt="Equipo de Reciclando Sonrisas reunido al aire libre" fetchpriority="high">
+ <div class="portrait"><img src="./equipo.webp" alt="Equipo de Reciclando Sonrisas reunido al aire libre" fetchpriority="high">
  <svg class="rays" viewBox="0 0 90 92" aria-hidden="true"><path d="M70 42Q68 20 59 6M50 57L17 26M37 76L6 70" stroke-width="9"/></svg>
  <svg class="scribble" viewBox="0 0 92 84" aria-hidden="true"><path d="M44 75C34 59 2 45 6 21C10 0 35 4 43 27C63 -4 90 7 84 30Q81 48 44 75Z" stroke-width="7"/></svg>
  </div></div>
@@ -1728,7 +1760,7 @@ let persona = donors.includes(localStorage.getItem("renova-donor"))
   : donors[0];
 function cover(x) {
   if (!x.org && /Tambores|Música circular/i.test(x.title))
-    return '<img src="/tambores.png" alt="">';
+    return '<img src="./tambores.png" alt="">';
   const kind = categories.indexOf(category(x));
   const sky = ["#f8b642", "#9bded1", "#f9bb99", "#ffdf89"][kind];
   const tree = (cx, cy, size) =>

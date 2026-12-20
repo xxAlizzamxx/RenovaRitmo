@@ -1,0 +1,87 @@
+.siteNotice {
+  background: #073e30;
+  color: white;
+  text-align: center;
+  font-size: 14px;
+  font-weight: 600;
+  padding: 9px 12px;
+}
+.siteNotice a {
+  color: #ffe49b;
+  margin-left: 12px;
+  display: inline-block;
+}
+.siteActions,
+.siteNav,
+.quiz div {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+.siteActions a {
+  text-decoration: none;
+}
+.siteNav {
+  margin: 16px 0 0;
+  gap: 12px 24px;
+  font-size: 15px;
+}
+.siteNav a:last-child {
+  margin-left: auto;
+}
+.quiz {
+  margin-top: 20px;
+  border-left: 4px solid #ffbe35;
+  padding: 4px 14px;
+  font-size: 16px;
+}
+.quiz div {
+  margin: 12px 0 4px;
+}
+.quiz button {
+  background: white;
+  border-radius: 14px;
+  font-size: 15px;
+  padding: 10px 14px;
+  border: 1px solid #abcdbd;
+}
+.quiz button.right {
+  background: #00654e;
+  color: white;
+}
+.quiz button.retry {
+  background: #ffedc4;
+  color: #533507;
+}
+.quiz small {
+  font-size: 15px;
+  font-weight: 500;
+  letter-spacing: normal;
+  text-transform: none;
+}
+@media (max-width: 760px) {
+  .siteNav {
+    font-size: 13px;
+    gap: 10px 15px;
+  }
+  .siteNav a:last-child {
+    margin-left: 0;
+  }
+  .siteActions {
+    justify-content: center;
+  }
+  .siteActions .btn,
+  .siteActions .outline {
+    width: 100%;
+  }
+  .quiz div {
+    gap: 6px;
+  }
+}
+@media print {
+  .siteNotice,
+  .siteNav {
+    display: none;
+  }
+}

@@ -19,6 +19,23 @@ Renova Ritmo permite que el colectivo formule su proyecto, que la Fundación eva
 | Crear tu propia campaña | Sigue la [ruta completa](#ruta-completa) con los PDF de ejemplo. |
 | Revisar la implementación | Consulta el [mapa de rutas](#mapa-de-rutas), la [integración con Stellar](#integración-con-stellar) y las [pruebas](#pruebas-y-comandos). |
 
+## Demo web para el jurado
+
+La versión pública permite explorar un ensayo cerrado sin instalar la aplicación, abrir una billetera ni crear una cuenta.
+
+1. En **Probar el recorrido**, avanza por los 15 pasos desde la idea hasta los pagos. Las preguntas son opcionales y puedes volver a intentar cada respuesta.
+2. En **Explorar perfiles**, consulta los documentos ficticios de EcoRitmo como organización, sigue el aporte desde **Mi impacto** o abre el panel de la Fundación.
+3. En **Fundación → Evidencias**, abre una entrega y pulsa **Comprobar archivo**. El navegador calcula la huella SHA-256 del soporte y la compara con la del caso publicado.
+4. En **Verificar pagos**, abre el informe y ejecuta su comprobación en Stellar Testnet. La consulta necesita conexión y depende de que el historial de prueba siga disponible.
+
+El recorrido reproduce operaciones ya realizadas. El semáforo del panel usa reglas locales sobre texto ficticio. Para formular proyectos nuevos, adjuntar otros documentos, consultar Gemini o firmar pagos, usa la aplicación local.
+
+### Generar la versión pública
+
+Con Node.js 22 y las dependencias instaladas mediante `npm ci`, ejecuta `npm run build:pages`. Publica únicamente el contenido de `dist-pages/` en un alojamiento estático HTTPS, conservando la carpeta `proof/` y los nombres de los archivos. En GitHub Pages puedes usar una rama `gh-pages` con esos archivos en la raíz. La entrada es `index.html` y el recorrido directo es `recorrido.html`.
+
+La compilación usa el caso de `demo/ensayo-rest.json` y contrasta las huellas con `demo/ensayo-rest.html`. Si encuentra archivos inesperados en el destino se detiene. Mantén fuera de la publicación `.env`, `.local/` y el servidor de firma.
+
 ## Inicio rápido
 
 Usa Node.js 22 o superior y npm. El proyecto se probó con Node.js 24. Desde una terminal en una carpeta de trabajo, ejecuta lo siguiente.
