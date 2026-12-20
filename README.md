@@ -174,6 +174,18 @@ El panel **Por atender** reúne solicitudes de sello, donaciones, evidencias y f
 3. En **Pagos**, Tesorería revisa el bruto, la comisión y el neto. El servidor comprueba otra vez la huella y el estado. Una cuenta distinta firma la liberación. El hito pagado queda cerrado.
 4. En **Mi impacto**, el donante selecciona su perfil, consulta el comprobante y abre los pagos. Desde la campaña, **Verificar en Stellar** compara el registro local con la red. **Descargar informe verificable** guarda una copia HTML con enlaces y comparación de archivos.
 
+## Escuela Renova y medición del aprendizaje
+
+Ejecuta `npm run demo:escuela`. Cada ejecución crea una copia temporal aislada. Abre la [práctica libre](http://127.0.0.1:4211/#route/inicio) o el [ejemplo de revisión de Fundación](http://127.0.0.1:4211/#foundation/orgs/aprendizaje). El ejemplo usa documentos ficticios, respuestas simuladas y reglas locales. Su clave de revisión es `DEMO-11`. Iniciar la demo no consulta Gemini.
+
+1. Antes de guardar la primera práctica, pulsa **Descubrir mi ruta**. Describe la autonomía del equipo y responde dos situaciones de marketing, dos de formulación y dos de contabilidad. La experiencia orienta las recomendaciones y no suma puntos.
+2. Al autorizar Gemini, el servidor comparte la línea de trabajo, autonomía, aciertos y temas por reforzar. Si existe un plan incluye su título, meta y primer hito. No incluye documentos ni claves en el mensaje. La llamada puede consumir cuota. Si no autorizas la consulta, falta la clave o no llega una respuesta válida, se usan reglas locales.
+3. La ruta prioriza las áreas con menos aciertos y propone una acción para cada módulo. Puedes elegir otro orden. Si realizaste el diagnóstico antes de definir el plan, pulsa **Personalizar con Gemini** tras guardarlo para adaptar la ruta al proyecto.
+4. Completa las tres prácticas y pulsa **Medir mi aprendizaje**. Se evalúan seis casos distintos con el mismo criterio. La comparación muestra aciertos por módulo, cambio total y competencias por reforzar. La evaluación del Coach sobre los ejercicios es independiente.
+5. Al solicitar el sello, Fundación puede revisar ambas mediciones y el trabajo práctico. No hay aprobación automática ni una nota de corte. La evaluación es orientativa y opcional. Si ya empezaste sin diagnóstico no se inventa una línea de base. Cambiar el plan tras empezar las prácticas archiva la medición y abre un ciclo nuevo.
+
+En el ejemplo de revisión se pasa de 3 a 6 aciertos. Es una ilustración de la herramienta y no un resultado educativo real. Las mediciones permanecen fuera de Stellar.
+
 ## Herramientas de la organización
 
 Desde **Organización → Mi proyecto** abre el portafolio, el banco o las finanzas. Para ensayar con datos ficticios ejecuta `npm run demo:organizacion` y abre [Banco de proyectos](http://127.0.0.1:4210/#bank/ecoritmo). El comando genera una copia temporal nueva con dos proyectos, sin leer las claves de la aplicación principal. Los cambios de la demo se guardan en esa copia y no aparecen al iniciar otra. Para trabajar con los expedientes habituales usa `npm start`.
