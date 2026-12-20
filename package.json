@@ -15,7 +15,8 @@
     "postcontract": "node scripts/store-wasm.js",
     "verify:legacy": "node scripts/audit.js",
     "testnet": "node scripts/testnet.js",
-    "verify:flow": "node scripts/verify-flow.js"
+    "verify:flow": "node scripts/verify-flow.js",
+    "jurado": "node scripts/jurado.js"
   },
   "dependencies": {
     "@fontsource-variable/bricolage-grotesque": "^5.3.2",
