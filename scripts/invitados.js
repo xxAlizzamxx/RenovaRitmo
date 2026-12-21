@@ -8,11 +8,16 @@ import { resolve } from "node:path";
 
 const config = process.env;
 const port = Number(config.PORT || 4280);
-const origin = config.RENOVA_ORIGIN || "http://127.0.0.1:" + port;
+const hosted = Boolean(config.RAILWAY_SERVICE_ID);
+const origin = config.RENOVA_ORIGIN ||
+  (config.RAILWAY_PUBLIC_DOMAIN ? "https://" + config.RAILWAY_PUBLIC_DOMAIN : "http://127.0.0.1:" + port);
 const url = new URL(origin);
 const local = origin === "http://127.0.0.1:" + port;
 if (!local && (url.protocol !== "https:" || url.origin !== origin))
   throw Error("RENOVA_ORIGIN requiere un origen HTTPS sin ruta");
+if (hosted && (local || !config.RAILWAY_VOLUME_MOUNT_PATH ||
+    resolve(config.RENOVA_DATA || "") !== resolve(config.RAILWAY_VOLUME_MOUNT_PATH)))
+  throw Error("Railway requiere dominio público y RENOVA_DATA en el volumen persistente.");
 const digest = (x) => createHash("sha256").update(x).digest("hex");
 const codes = (config.RENOVA_INVITES || "").split(",").map((x) => x.trim());
 const allowed = new Set(codes.map(digest));
@@ -99,6 +104,8 @@ const gateway = createServer(async (req, res) => {
     res.end(body);
   };
   try {
+    if (hosted && req.method === "GET" && req.url === "/health" &&
+        req.headers.host === "healthcheck.railway.app") return end(200, "ok");
     if (
       req.headers.host !== url.host ||
       !req.url.startsWith("/") ||
