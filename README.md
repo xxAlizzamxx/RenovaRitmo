@@ -19,8 +19,6 @@ En Renova Ritmo, el colectivo aprende a presupuestar con su propio proyecto. La 
 
 
 
-> **Nota para el jurado:** usa únicamente datos y archivos ficticios. El código de invitación permite **1 sesión activa a la vez**; si otra persona entra con el mismo código, se cerrará la sesión anterior. Este acceso es temporal para la evaluación del hackathon y se rotará al finalizar la premiación.
-
 ## Cómo funciona Renova Ritmo
 
 | Quién | Qué hace | Qué cambia |
