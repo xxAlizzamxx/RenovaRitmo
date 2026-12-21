@@ -85,9 +85,6 @@ Cada arranque crea datos temporales independientes. Los expedientes de formació
 | Crear tu propia campaña | Sigue la [ruta completa](#ruta-completa) con los PDF de ejemplo. |
 | Revisar la implementación | Consulta el [mapa de rutas](#mapa-de-rutas), la [integración con Stellar](#integración-con-stellar) y las [pruebas](#pruebas-y-comandos). |
 
-## Prueba completa por invitación
-
-[Preparación del servidor y recorrido del jurado](INVITACIONES.md). Permite crear proyectos propios y usar Gemini y Stellar Testnet en espacios separados. Requiere un servidor independiente de GitHub Pages.
 
 ## Demo web para el jurado
 
