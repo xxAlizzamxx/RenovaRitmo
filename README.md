@@ -1,14 +1,46 @@
 # Renova Ritmo
 
-**De una idea comunitaria a un pago verificable por cada entrega.** Prototipo para Reciclando Sonrisas en el reto Renova de Bloque Solidario, desarrollado por [@xxAlizzamxx](https://github.com/xxAlizzamxx).
+**Llegó el parlante. Los tambores todavía no. ¿Qué se paga hoy?**
 
-Una organización de Barranquilla quiere hacer jornadas de reciclaje con música. El parlante llega antes que los tambores. ¿Puede la Fundación pagar el sonido sin adelantar el resto del presupuesto?
+En el reto Renova de Bloque Solidario, Reciclando Sonrisas plantea el caso de un grupo de niños del Atlántico que baila mientras recoge residuos. Hace falta un millón de pesos para su iniciativa. La Fundación necesita saber si el colectivo está preparado para gestionar el dinero y demostrar a quien dona qué se entregó.
 
-Renova Ritmo permite que el colectivo formule su proyecto, que la Fundación evalúe cada entrega y que el donante siga el dinero. Con **Trustless Work Multi-Release V1 en Stellar Testnet**, cada hito puede aprobarse y pagarse por separado. En el ensayo, el sonido se pagó primero y quedaron 75 de los 100 USDC de prueba en custodia.
+En Renova Ritmo, el colectivo aprende a presupuestar con su propio proyecto. La Fundación lo habilita con el Sello Renova. El contrato de **Trustless Work Multi-Release en Stellar Testnet** permite pagar primero el sonido y mantener el resto en custodia. El donante puede contrastar la evidencia y el pago.
 
-[Guion de presentación](VIDEO.md) · [Contrato en Stellar](https://stellar.expert/explorer/testnet/contract/CDGVZFWFEB3FLDMLTEI3ICB7ZGDI76SAOIMCUUPDCESUQDA4LNIXGF7V) · [Descargar informe verificable](https://github.com/xxAlizzamxx/RenovaRitmo/raw/refs/heads/main/demo/ensayo-rest.html) · [Transacciones y soportes ficticios](demo/ensayo-rest.json)
+[Abrir la demo pública](https://xxalizzamxx.github.io/RenovaRitmo/) · [Recorrer los 15 pasos](https://xxalizzamxx.github.io/RenovaRitmo/recorrido.html) · [Consultar el contrato del pitch](https://stellar.expert/explorer/testnet/contract/CBJTX46A5QDPXBQ5FVCAPDHSPLOBSC7X4U2JU3LKFR53GASOLWNBO365) · [Instalar la app](#inicio-rápido)
 
-> **Solo demostración.** La aplicación funciona en localhost con datos ficticios y activos de Testnet. El millón de pesos del ejemplo es una escala ilustrativa. No se recauda dinero real. Usa únicamente documentos de prueba y evita fotos de menores o datos personales.
+> **Prototipo de [@xxAlizzamxx](https://github.com/xxAlizzamxx) para Reciclando Sonrisas.** Las operaciones del pitch se ejecutaron en Stellar Testnet. La organización, los documentos, los certificados y los resultados son ejemplos ficticios. El millón de pesos representa 100 USDC de prueba a una escala ilustrativa. No se recauda dinero real.
+
+## Guía para el jurado
+
+| En el video | Qué probar | Qué comprobar |
+| --- | --- | --- |
+| 0:00–0:41 | Organización · perfil y acreditación | EcoRitmo registra su actividad y adjunta RUT, Cámara de Comercio y aval comunitario. |
+| 0:42–1:17 | Plan · Tambores para el cambio | El borrador relaciona metas de impacto, presupuesto bruto, comisión, entregables y tres hitos. |
+| 1:18–1:42 | Escuela Renova | El diagnóstico prioriza prácticas de contabilidad, formulación y marketing digital. El ejemplo pasa de 3 a 6 aciertos sobre 6. Gemini recomienda cómo mejorar las respuestas. |
+| 1:43–2:02 | Fundación · Sello Renova | La Fundación revisa el expediente. El sello habilita la publicación. Al publicar se crea el contrato. |
+| 2:03–2:38 | Donante · aporte de Luna | Dos alertas detienen el envío. Tras la revisión de Fundación, Luna confirma y recibe el comprobante. |
+| 2:39–3:05 | Organización · evidencia del hito 2 | Gemini revisa una factura ficticia con autorización. El código escrito a mano se solicita para fotos. El semáforo orienta la revisión humana. |
+| 3:06–3:46 | Fundación y Tesorería | La aprobación conserva los 100 USDC en custodia. Una firma diferente libera 25 USDC. |
+| 3:47–4:12 | Stellar Expert · verificación | El explorador muestra el pago del parlante. La aplicación consulta el contrato y compara los tres desembolsos. |
+| 4:13–4:48 | Mi impacto y herramientas del colectivo | Luna comprueba la integridad del soporte y solicita un certificado. La Fundación valida los resultados de ejemplo. EcoRitmo conserva su portafolio, banco de proyectos y tablero financiero. |
+
+La interfaz permite cambiar de perfil desde la cabecera y abrir la guía con el signo de interrogación. En móvil, **Sección del panel** reúne las ocho vistas de Fundación.
+
+## Verificar las 11 operaciones del pitch
+
+Abre la [creación del contrato](https://stellar.expert/explorer/testnet/tx/11e5c8175fa6e9a2a4c435a6839a71d6f8e18b3e27ea9030471e16a6aafea26d) y el [depósito de 100 USDC](https://stellar.expert/explorer/testnet/tx/cea5d397bfb26f60f5a83c97dbae56cb4d461cc3765fdc5da406d5db9ea0aab6). Después, sigue cada fila de izquierda a derecha. Las tres acciones de cada hito corresponden a transacciones distintas.
+
+| Orden de pago | Soporte | Decisión | Salida bruta | Queda en custodia |
+| --- | --- | --- | ---: | ---: |
+| 1 · Hito 2, sonido | [Evidencia](https://stellar.expert/explorer/testnet/tx/b154fe1327a2cc730b8a649789e1fa27b13db9f57e74c27b330d675836aa7b35) | [Aprobación](https://stellar.expert/explorer/testnet/tx/06646776694dfb9781a1590056cdf9e7958593ecbfcd25c8f6ed56f538f7f92d) | [25 USDC](https://stellar.expert/explorer/testnet/tx/15190dcae162a536754ba40a50648c7c416d40244f0fa062275c8fa4da75618a) | 75 USDC |
+| 2 · Hito 1, tambores | [Evidencia](https://stellar.expert/explorer/testnet/tx/2e9e6b2415f2d6ed8ff160ead26c3ad2fb2251a2a0bd14e3aee2c24488fbdfdf) | [Aprobación](https://stellar.expert/explorer/testnet/tx/f2ca08a32097a4506d2c983898ba5107b3a65bf5c11ba400e022aeb9aeb6d69a) | [50 USDC](https://stellar.expert/explorer/testnet/tx/a2e89f1d3f47f58e7be7d60047538b5d089dc13762a5a0912a901d2045dcc295) | 25 USDC |
+| 3 · Hito 3, jornada | [Evidencia](https://stellar.expert/explorer/testnet/tx/241418eef77e4ee15376ed93a879df4ed3504537f5e3cac18551aee039d9bd40) | [Aprobación](https://stellar.expert/explorer/testnet/tx/80e682707c9636247d435705338cbc209596659f66d6cd80d0162dcf7af111d0) | [25 USDC](https://stellar.expert/explorer/testnet/tx/e44b7c0f9d45dffb65c5f662f3d3f853ddfff18a747803ce13ec3a072e6006d9) | 0 USDC |
+
+El colectivo recibió **99,7 USDC** y la comisión del contrato sumó **0,3 USDC**. Las tarifas de red en XLM se contabilizan aparte. El historial de Testnet puede caducar.
+
+En **Mi impacto → Consultar evidencias y pagos → Equipo de sonido**, abre **Consultar evidencia → Comprobar archivo**. Renova compara el SHA-256 del archivo con la huella registrada. **Ver pago** abre la operación en el explorador. La Fundación sigue siendo responsable de verificar la entrega física.
+
+**Dos ensayos distintos.** Los enlaces de la tabla corresponden al video final. GitHub Pages, el recorrido local y el [informe descargable](https://github.com/xxAlizzamxx/RenovaRitmo/raw/refs/heads/main/demo/ensayo-rest.html) reproducen [otro ensayo en Testnet](#resultado-comprobable-en-testnet) con el mismo presupuesto y orden de pagos. Por eso cambian las direcciones y los identificadores. La demo pública es de consulta. Para escribir datos usa la aplicación local.
 
 ## Ensayar los tres perfiles en una sola sesión
 
@@ -63,7 +95,7 @@ npm start
 
 1. Abre [Renova Ritmo](http://127.0.0.1:4180/). La instalación nueva empieza sin expedientes. Las campañas del equipo que hizo la demo no se copian al clonar.
 2. Para ver una campaña terminada, abre directamente [la reproducción REST de 15 pasos](http://127.0.0.1:4180/jurado-rest). Avanza con las flechas o la barra inferior. Esta vista reproduce el ensayo guardado sin firmar ni enviar operaciones.
-3. Para interactuar con la app, vuelve al inicio y elige un perfil. **Cambiar perfil** te permite continuar el mismo caso desde otro rol. El botón **Recorrido** explica la sección actual.
+3. Para interactuar con la app, vuelve al inicio y elige un perfil. Usa el selector de perfil para continuar desde otro rol y el signo de interrogación para abrir la guía de la sección.
 
 La reproducción y las reglas locales funcionan sin claves. Para publicar, aportar o consultar el contrato necesitas conexión a Testnet. Ejecuta una sola instancia por carpeta de datos.
 
@@ -246,7 +278,7 @@ Para recibir al menos $1.000.000 netos, la meta bruta mínima es $1.003.010. La 
 
 ## Resultado comprobable en Testnet
 
-El [ensayo REST](demo/ensayo-rest.json) registró **11 operaciones del escrow**. Una creación, un depósito y tres grupos de evidencia, aprobación y pago. La preparación de cuentas y activos generó operaciones adicionales. El ensayo usó soportes sintéticos de texto. La prueba de Gemini con factura es independiente.
+El [ensayo REST de la demo pública](demo/ensayo-rest.json) ([contrato](https://stellar.expert/explorer/testnet/contract/CDGVZFWFEB3FLDMLTEI3ICB7ZGDI76SAOIMCUUPDCESUQDA4LNIXGF7V)) registró **11 operaciones del escrow**. Una creación, un depósito y tres grupos de evidencia, aprobación y pago. La preparación de cuentas y activos generó operaciones adicionales. El ensayo usó soportes sintéticos de texto. La prueba de Gemini con factura es independiente.
 
 | En orden de ejecución | Bruto USDC | Neto al colectivo | Comisión | Custodia restante |
 | --- | ---: | ---: | ---: | ---: |
@@ -265,6 +297,9 @@ La interfaz usa rutas con `#`. Los enlaces siguientes suponen `npm start` en el 
 | --- | --- | --- |
 | [Inicio](http://127.0.0.1:4180/) | `/` | Elegir organización, donante o Fundación. |
 | [Mi proyecto](http://127.0.0.1:4180/#route) | `/#route/:key` | Perfil, plan, prácticas, documentos y solicitud de sello. |
+| Portafolio | `/#portfolio/:key` | Editar y descargar la presentación institucional. |
+| Banco de la organización | `/#bank/:key` | Estructurar propuestas para convocatorias. |
+| Finanzas | `/#finance/:key` | Conciliar desembolsos, comisiones y gastos por hito. |
 | [Banco de proyectos](http://127.0.0.1:4180/#explore) | `/#explore` | Buscar causas y filtrar campañas. |
 | Campaña | `/#campaign/:key` | Donar, consultar avances, movimientos e informe. |
 | Gestión | `/#manage/:key` | Presentar evidencias de un proyecto publicado. |
@@ -273,6 +308,8 @@ La interfaz usa rutas con `#`. Los enlaces siguientes suponen `npm start` en el 
 | [Organizaciones](http://127.0.0.1:4180/#foundation/orgs) | `/#foundation/orgs` | Revisar expedientes y otorgar sellos. |
 | [Campañas](http://127.0.0.1:4180/#foundation/campaigns) | `/#foundation/campaigns` | Revisar hitos, recaudo y operaciones. |
 | [Donaciones](http://127.0.0.1:4180/#foundation/gifts) | `/#foundation/gifts` | Revisar alertas y decisiones sobre aportes. |
+| Certificados | `/#foundation/certificates` | Revisar solicitudes, devolverlas o emitir certificados de prueba. |
+| Impacto | `/#foundation/results` | Verificar soportes y validar resultados acumulados. |
 | [Evidencias](http://127.0.0.1:4180/#foundation/proofs) | `/#foundation/proofs` | Comprobar archivos, devolver o aprobar. |
 | [Pagos](http://127.0.0.1:4180/#foundation/payments) | `/#foundation/payments` | Firmar pagos y consultar desembolsos. |
 | [Jurado REST](http://127.0.0.1:4180/jurado-rest) | `/jurado-rest` | Reproducir el ensayo en USDC. |
@@ -314,6 +351,9 @@ La demo REST prepara líneas de confianza y obtiene USDC de Testnet mediante una
 | `GET /check?key=:key` | Lee el contrato y compara el estado con el expediente. |
 | `GET /report?key=:key` | Genera el informe HTML del proyecto. |
 | [Interfaz](public/app.js) · [Catálogo](public/donor.js) · [Panel](public/panel.js) | Navegación, filtros, seguimiento, tareas y saldos. |
+| [Diagnóstico](lib/learning.js) · [Resultados](lib/impact.js) | Ruta sugerida, evaluación inicial y final, metas e informes de impacto. |
+| [Gestión](lib/management.js) · [Espacio de trabajo](public/workspace.js) | Portafolio, proyectos, exportaciones y finanzas. |
+| [Invitaciones](scripts/invitados.js) · [Límites](lib/limits.js) | Acceso aislado y límites de uso en el servidor opcional. |
 | [Escuela](lib/school.js) · [Coach](lib/coach.js) · [Gemini](lib/gemini.js) | Expediente, prácticas, evaluación y consentimiento. |
 | [Control de aportes](lib/gate.js) · [Proyecto](lib/project.js) · [Evidencias](lib/evidence.js) | Reglas de negocio y comprobación de soportes. |
 | [Stellar](lib/stellar.js) · [Informe](public/report.js) | Cuentas de prueba, confirmación de red y verificador descargable. |
@@ -324,6 +364,9 @@ Ejecuta los comandos desde la raíz. Los ensayos crean carpetas independientes e
 
 | Comando | Resultado y efectos |
 | --- | --- |
+| `npm run demo:recorrido` | Reúne los tres perfiles en una instancia temporal en el puerto 4212. |
+| `npm run demo:escuela` | Abre dos expedientes de aprendizaje en el puerto 4211. |
+| `npm run demo:organizacion` | Muestra las herramientas institucionales en el puerto 4210. |
 | `npm test` | Pruebas locales de reglas, IA simulada, panel, contrato e integración REST. |
 | `npm run verify:rest` | Consulta las 11 transacciones REST publicadas, su orden, cuentas y huellas. No firma operaciones. |
 | `npm run testnet:rest` | Crea una campaña USDC desde cero. Requiere `.env` con clave REST. Comprueba bloqueos, aprobación, neto, comisión y saldo final. Genera transacciones. |
@@ -341,6 +384,19 @@ Ejecuta los comandos desde la raíz. Los ensayos crean carpetas independientes e
 - **No hay proyectos.** Crea un perfil o abre la reproducción. Para añadir tres campañas de prueba, detén el servidor y ejecuta `node scripts/catalog.js` seguido de `npm start`. El script puede crear contratos en Testnet.
 - **La IA aparece en modo local.** Comprueba la clave, reinicia la app y marca el consentimiento. Los archivos de texto usan siempre lectura local.
 - **Se interrumpió el ensayo tras el depósito confirmado.** Revisa el hash en Stellar. Con el nombre de carpeta que imprimió el proceso usa `npm run testnet:rest -- ensayo-XXXXXX` para REST o `npm run testnet -- ensayo-XXXXXX` para XLM. El script exige un aporte enviado y un estado compatible antes de continuar. Si hay diferencias, concilia el registro antes de volver a operar.
+
+### Grabación opcional del ensayo local
+
+[El script de grabación](scripts/record-demo.mjs) genera diez clips sin narración del ensayo reproducible del puerto 4212 y los une con FFmpeg. Es una versión de práctica anterior al pitch final. No necesitas estas herramientas para evaluar la aplicación.
+
+Con Chrome instalado, inicia `npm run demo:recorrido` y en otra terminal, en la raíz del repositorio, ejecuta
+
+```sh
+npm install --no-save --package-lock=false playwright ffmpeg-static
+node scripts/record-demo.mjs
+```
+
+Los clips quedan en `demo/scenes/` y el montaje en `demo/renova-ritmo-final.mp4`. Para repetir la escena 3 usa `node scripts/record-demo.mjs 3` y después `node scripts/record-demo.mjs --join`. Los archivos de edición se excluyen de Git.
 
 ### Material histórico
 

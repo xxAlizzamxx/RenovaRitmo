@@ -12,3 +12,21 @@ coverage/
 *.bak
 !.env.example
 dist-pages/
+
+# Exportaciones de video y pistas de edición locales
+/demo/scenes/
+/demo/pitch/
+/demo/flujo/
+/demo/*.mp4
+/demo/*.wav
+/demo/*.m4a
+/demo/*.mp3
+
+# Credenciales y copias locales
+*.p12
+*.pfx
+*.keystore
+.envrc
+credentials.json
+*.sqlite3
+*.db
