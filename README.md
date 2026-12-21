@@ -6,17 +6,18 @@ En el reto Renova de Bloque Solidario, Reciclando Sonrisas plantea el caso de un
 
 En Renova Ritmo, el colectivo aprende a presupuestar con su propio proyecto. La Fundación lo habilita con el Sello Renova. El contrato de **Trustless Work Multi-Release en Stellar Testnet** permite pagar primero el sonido y mantener el resto en custodia. El donante puede contrastar la evidencia y el pago.
 
-[Abrir la demo pública](https://xxalizzamxx.github.io/RenovaRitmo/) · [Recorrer los 15 pasos](https://xxalizzamxx.github.io/RenovaRitmo/recorrido.html) · [Consultar el contrato del pitch](https://stellar.expert/explorer/testnet/contract/CBJTX46A5QDPXBQ5FVCAPDHSPLOBSC7X4U2JU3LKFR53GASOLWNBO365) · [Instalar la app](#inicio-rápido) · [Abrir la app en vivo (Render)](https://renova-ritmo.onrender.com) 
+## Cómo probar Renova Ritmo (3 opciones)
 
-## Prueba completa por invitación
+| Opción | Qué incluye | Enlace |
+| --- | --- | --- |
+| **App completa en vivo (Render)** | Permite **hacer todo el proceso desde cero** con servidor real, PostgreSQL cifrado, IA de Gemini, Sello Renova en Testnet y pagos de prueba reales en Stellar. | [Abrir app en Render](https://renova-ritmo.onrender.com) |
+| **Verificación pública en vivo** | Consulta directa contra **Stellar Testnet**, sin invitación ni billetera. | [Auditoría del caso del video](https://renova-ritmo.onrender.com/auditoria.html) · [Sello Renova de ejemplo](https://renova-ritmo.onrender.com/sello.html) |
+| **Demo estática (GitHub Pages)** | Versión de **solo lectura con el caso ya cargado**, ideal para recorrer los 15 pasos sin crear datos ni iniciar sesión. | [Abrir demo estática](https://xxalizzamxx.github.io/RenovaRitmo/) · [Recorrer los 15 pasos](https://xxalizzamxx.github.io/RenovaRitmo/recorrido.html) |
 
-La versión desplegada en Render permite probar el recorrido completo con datos ficticios y operaciones reales en **Stellar Testnet**:
+- **Invitación temporal para la app completa (Render):** `9_ERmn_tHJyktILApJZtjXhZDn6lMB3iLDw1TNhW-LA`
+- **Importante:** usa únicamente datos y archivos ficticios. El código de invitación admite **1 sesión activa a la vez** (si otra persona entra con el mismo código, se cierra la sesión anterior). Las páginas de auditoría y verificación del sello sí pueden abrirlas varios jurados en paralelo sin código.
+- *Este código es temporal para la evaluación del hackathon y se rotará al finalizar la premiación.*
 
-- **App en vivo:** https://renova-ritmo.onrender.com
-- **Invitación del jurado (temporal):** `9_ERmn_tHJyktILApJZtjXhZDn6lMB3iLDw1TNhW-LA`
-- **Consulta pública sin invitación ni billetera:**
-  - [Auditoría del caso del video en Stellar](https://renova-ritmo.onrender.com/auditoria.html)
-  - [Verificación del Sello Renova de ejemplo](https://renova-ritmo.onrender.com/sello.html)
 
 > **Nota para el jurado:** usa únicamente datos y archivos ficticios. El código de invitación permite **1 sesión activa a la vez**; si otra persona entra con el mismo código, se cerrará la sesión anterior. Este acceso es temporal para la evaluación del hackathon y se rotará al finalizar la premiación.
 
