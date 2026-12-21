@@ -1,3 +1,4 @@
+import { pitchPage, replayPage } from "../lib/public-audit.js";
 import { relative, join } from "node:path";
 import {
   mkdirSync,
@@ -157,6 +158,8 @@ for (const name of ["bricolage-grotesque", "dm-sans"])
   );
 copy("node_modules/lucide-static/sprite.svg", "icons.svg");
 copy("demo/ensayo-rest.html", "informe.html");
+write("auditoria.html", pitchPage());
+write("auditoria-ensayo.html", replayPage(project));
 write("style.css", read("public/style.css") + "\n" + read("public/pages.css"));
 write(
   "index.html",
@@ -165,7 +168,7 @@ write(
     .replaceAll('="/', '="./')
     .replace(
       "<header>",
-      '<div class="siteNotice">Demo pública · Datos de prueba · Sin nuevas transacciones <a href="./informe.html">Verificar pagos ↗</a></div><header>',
+      '<div class="siteNotice">Demo pública · Datos de prueba · Sin nuevas transacciones <a href="./auditoria.html">Auditar el video ↗</a></div><header>',
     )
     .replace(
       "Prototipo para Reciclando Sonrisas",
@@ -178,7 +181,7 @@ write(
     .replace("</style>", read("public/pages.css") + "</style>")
     .replace(
       "<main>",
-      '<div class="siteNav"><a href="./">Inicio</a><a href="./#foundation">Panel de Fundación</a><a href="./#impact">Mi impacto</a><a href="./informe.html">Verificar en Stellar ↗</a></div><main>',
+      '<div class="siteNav"><a href="./">Inicio</a><a href="./#foundation">Panel de Fundación</a><a href="./#impact">Mi impacto</a><a href="./auditoria-ensayo.html">Auditar el ensayo ↗</a></div><main>',
     )
     .replace("</body>", '<script src="./practice.js"></script></body>'),
 );

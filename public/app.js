@@ -231,6 +231,11 @@ function historyView() {
     )
     .join("");
 }
+function auditLink(project) {
+  if (!project.id) return "";
+  const url = showcase ? "./auditoria-ensayo.html" : "/auditoria?key=" + encodeURIComponent(project.key);
+  return `<a class="outline mini" href="${url}" target="_blank" rel="noopener noreferrer">${icon("scan-line")}Auditar movimientos en Stellar ↗</a>`;
+}
 function balance() {
   return `<aside class="balance"><div class="row"><span class="round">${icon("shield-check")}</span><h3>Fondos protegidos</h3></div>
  <p>${multi() ? "Cada hito se paga por separado. La fundación aprueba el soporte y tesorería firma el pago." : "El contrato en Stellar guarda cada aporte hasta que la fundación aprueba la evidencia."}</p>
@@ -238,7 +243,8 @@ function balance() {
  <div class="line"><span class="dot paid">${multi() ? "Liberado bruto" : "Liberado"}</span><strong>${cop(p.paid)}</strong></div><hr>
  <div class="line"><b class="dot held">En custodia</b><strong>${cop(p.raised - p.paid)} COP</strong></div>
  ${multi() ? (p.paid < p.goal ? forecast(p.goal) : "") + (p.paid ? twSummary() : "") : ""}
- ${btn("verify", icon("scan-line") + "Verificar en Stellar", "outline")}
+ ${showcase ? "" : btn("verify", icon("scan-line") + "Consultar contrato", "outline")}
+ ${auditLink(p)}
  <a class="mini" style="justify-content:center" href="${showcase ? "./informe.html" : "/report?key=" + p.key}" download>${icon("download")}Descargar informe verificable</a>
  </aside>`;
 }
@@ -1678,7 +1684,7 @@ ${vision ? '<label class="choice"><input type="checkbox" name="consent">Autorizo
       break;
     case "verify": {
       if (showcase) {
-        window.open("./informe.html", "_blank", "noopener");
+        window.open("./auditoria-ensayo.html", "_blank", "noopener");
         break;
       }
       const { state, match } = await api("/check?key=" + p.key);
@@ -2527,7 +2533,7 @@ function impact() {
  ${
    supported.length
      ? `<div class="stack" id="supportedResults"><h2>Avances de las campañas</h2><p>Las entregas se financian entre todos. Los avances corresponden a la campaña completa.</p>
- ${supported.map((x) => `<article class="box stack"><h3>${esc(x.title)}</h3>${x.targets ? resultsCard(x) : "<small>La organización aún no ha publicado indicadores de impacto.</small>"}${milestones(x)}${btn("pick:" + x.key, "Consultar evidencias y pagos", "outline")}</article>`).join("")}</div>`
+ ${supported.map((x) => `<article class="box stack"><h3>${esc(x.title)}</h3>${x.targets ? resultsCard(x) : "<small>La organización aún no ha publicado indicadores de impacto.</small>"}${milestones(x)}${auditLink(x)}${btn("pick:" + x.key, "Consultar evidencias y pagos", "outline")}</article>`).join("")}</div>`
      : ""
  }
  <div class="stack">${btn("explore", "Explorar más proyectos")}</div></section>`;

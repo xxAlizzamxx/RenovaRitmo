@@ -1,3 +1,4 @@
+import { pitchPage, auditPage, auditPolicy } from "./lib/public-audit.js";
 import { manage, managementActions } from "./lib/management.js";
 import { learningKit } from "./lib/learning.js";
 import { limit } from "./lib/limits.js";
@@ -168,6 +169,18 @@ const app = createServer(async (req, res) => {
               ? JSON.parse(readFileSync("../ia-resultados.json", "utf8"))
               : undefined,
         });
+      if (path === "/auditoria" || path === "/auditoria.html") {
+        const project = projects.find((x) => x.key === url.searchParams.get("key"));
+        if (path === "/auditoria") check(project?.id, "Esta campaña no tiene contrato.");
+        const html = path === "/auditoria" ? auditPage(project) : pitchPage();
+        res.writeHead(200, {
+          "Content-Type": "text/html; charset=utf-8",
+          "Content-Security-Policy": auditPolicy(html),
+          "Cache-Control": "no-store",
+          "Referrer-Policy": "no-referrer",
+        });
+        return res.end(html);
+      }
       if (path === "/report") {
         const p = projects.find((x) => x.key === url.searchParams.get("key"));
         check(p?.id, "Publica el proyecto antes de descargar el informe.");

@@ -1,3 +1,4 @@
+import { pitchPage, auditPolicy } from "../lib/public-audit.js";
 import { createServer, request } from "node:http";
 import { fork } from "node:child_process";
 import { createHash, randomBytes } from "node:crypto";
@@ -76,6 +77,7 @@ const form = `<!doctype html><html lang="es"><meta charset="utf-8"><meta name="v
 <main><strong>Renova Ritmo · Stellar Testnet</strong><h1>Tu proyecto de prueba</h1>
 <p>Crea una campaña, revísala como Fundación y prueba los pagos con fondos de prueba.</p>
 <p>Usa solo datos y archivos ficticios. Si activas la IA, Gemini recibirá el contenido que autorices. Las transacciones y huellas quedarán públicas en Testnet.</p>
+<p><a href="/auditoria.html">Auditar el caso del video en Stellar ↗</a><br><small>Consulta pública sin invitación ni billetera.</small></p>
 <form method="post" action="/entrar"><label>Invitación del jurado<input type="password" name="code" required maxlength="100" autocomplete="off"></label><button>Entrar a mi espacio</button></form></main></html>`;
 let attempts = 0;
 setInterval(() => {
@@ -108,6 +110,12 @@ const gateway = createServer(async (req, res) => {
       (!post && req.method !== "GET")
     )
       return end(403);
+    // Solo el caso público del pitch. Nunca se abre un espacio de invitado.
+    if (req.url === "/auditoria.html" && !post) {
+      const html = pitchPage();
+      res.setHeader("Content-Security-Policy", auditPolicy(html));
+      return end(200, html, "text/html; charset=utf-8");
+    }
     if (req.url === "/health" && !post) return end(200, "ok");
     const token = req.headers.cookie
       ?.split(/;\s*/)
