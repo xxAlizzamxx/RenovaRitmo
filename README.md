@@ -419,3 +419,13 @@ Con el servidor en marcha abre `/auditoria.html` y pulsa **Auditar en Stellar**.
 - **Campañas propias**. El mismo enlace abre el informe del proyecto correspondiente dentro de tu espacio. El acceso público sin invitación queda limitado al ejemplo del video.
 
 El saldo mostrado surge de los movimientos incluidos. Para consultar el estado actual del contrato utiliza la opción de verificación de la campaña en el servidor. Si Horizon no conserva el historial o falla la conexión, el resultado queda sin verificar. Las huellas permiten comprobar que un archivo coincide con el registrado. La Fundación sigue evaluando su contenido.
+
+### Sello Renova verificable en Stellar Testnet
+
+La Fundación revisa los tres documentos, las prácticas y el plan en **Organizaciones → Otorgar Sello Renova**. Al confirmar desde la app, la cuenta de prueba del espacio firma una operación Stellar `manageData`. Un identificador aleatorio y una huella vinculan el aval al proyecto, su plan y el emisor. Los archivos y datos personales quedan fuera de la red.
+
+Antes de crear el escrow, el servidor comprueba que el plan conserva su huella y que la cuenta emisora aún mantiene el registro. Un aval retirado o un plan alterado bloquean la publicación. En un expediente aprobado anteriormente, la Fundación puede elegir **Registrar sello local en Stellar**. Puede retirar el sello antes de publicar y solicitar una nueva revisión. Esta regla se aplica en la app y no modifica contratos de custodia existentes.
+
+**Prueba pública independiente del video**. Abre `/sello.html` en el servidor o `dist-pages/sello.html` después de `npm run build:pages`. Pulsa **Verificar en Stellar**. El navegador consulta la emisión y el estado actual mediante Horizon. [Primera emisión](https://stellar.expert/explorer/testnet/tx/7b0c73244ab2bcc028be6122a17415f8e02da5cf3c1a921f7231a6196e7daa4c) · [Retiro](https://stellar.expert/explorer/testnet/tx/a13b756f57461c8f351223c3f69d0714ce6fbfdf7d89132d1be5140eee5b6d2d) · [Nueva emisión](https://stellar.expert/explorer/testnet/tx/2400bafeef857922d87ae1cdf6b44a64181a72fd96ac8bd7a07f2307ad359020).
+
+Para repetir el ejercicio ejecuta `node scripts/test-seal.js` desde la raíz. Genera una organización ficticia en un espacio aislado, emite el sello, comprueba un cambio de presupuesto, revoca y vuelve a emitir. Las cuentas de prueba las administra el servidor. La verificación acredita el registro de esa cuenta y su vigencia. La identidad de la Fundación real y la veracidad de los documentos requieren revisión independiente.
