@@ -409,3 +409,13 @@ Las cuentas de organización, aprobación y tesorería son distintas, pero el se
 El control de riesgo actúa sobre las solicitudes de la aplicación. No cubre depósitos directos al contrato ni sustituye una verificación real de identidad, beneficiarios o procedencia de fondos. La cadena permite comprobar movimientos y huellas. La Fundación debe confirmar la entrega física.
 
 Para operar con recursos reales habría que separar la custodia de claves, autenticar y autorizar a cada usuario, proteger archivos y datos, establecer conciliación y resolución de disputas y validar los procesos contables y regulatorios con la Fundación.
+
+### Auditoría pública del video
+
+Con el servidor en marcha abre `/auditoria.html` y pulsa **Auditar en Stellar**. En el servidor por invitación esta página es pública y no abre una sesión. También puedes ejecutar `npm run build:pages` y abrir `dist-pages/auditoria.html` en Chrome. No necesitas billetera, claves ni fondos.
+
+- **Video**. La consulta lee 11 operaciones de Testnet, desde la creación hasta el último pago. Compara importes, cuentas de origen y destino, huellas y orden de aprobación por hito. Los 100 USDC incluyen 0,3 de comisión y 99,7 netos para el colectivo.
+- **Ensayo de GitHub Pages**. En la campaña o en **Mi impacto**, pulsa **Auditar movimientos en Stellar**. Este ensayo usa otro contrato. Consulta el depósito y las nueve operaciones de sus hitos.
+- **Campañas propias**. El mismo enlace abre el informe del proyecto correspondiente dentro de tu espacio. El acceso público sin invitación queda limitado al ejemplo del video.
+
+El saldo mostrado surge de los movimientos incluidos. Para consultar el estado actual del contrato utiliza la opción de verificación de la campaña en el servidor. Si Horizon no conserva el historial o falla la conexión, el resultado queda sin verificar. Las huellas permiten comprobar que un archivo coincide con el registrado. La Fundación sigue evaluando su contenido.
