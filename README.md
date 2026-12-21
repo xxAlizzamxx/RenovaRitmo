@@ -16,13 +16,10 @@ En Renova Ritmo, el colectivo aprende a presupuestar con su propio proyecto. La 
 
 - **Invitación temporal para la app completa (Render):** `9_ERmn_tHJyktILApJZtjXhZDn6lMB3iLDw1TNhW-LA`
 - **Importante:** usa únicamente datos y archivos ficticios. El código de invitación admite **1 sesión activa a la vez** (si otra persona entra con el mismo código, se cierra la sesión anterior). Las páginas de auditoría y verificación del sello sí pueden abrirlas varios jurados en paralelo sin código.
-- *Este código es temporal para la evaluación del hackathon y se rotará al finalizar la premiación.*
+
 
 
 > **Nota para el jurado:** usa únicamente datos y archivos ficticios. El código de invitación permite **1 sesión activa a la vez**; si otra persona entra con el mismo código, se cerrará la sesión anterior. Este acceso es temporal para la evaluación del hackathon y se rotará al finalizar la premiación.
-
-
-> **Prototipo de [@xxAlizzamxx](https://github.com/xxAlizzamxx) para Reciclando Sonrisas.** Las operaciones del pitch se ejecutaron en Stellar Testnet. La organización, los documentos, los certificados y los resultados son ejemplos ficticios. El millón de pesos representa 100 USDC de prueba a una escala ilustrativa. No se recauda dinero real.
 
 ## Cómo funciona Renova Ritmo
 
