@@ -10,6 +10,21 @@ En Renova Ritmo, el colectivo aprende a presupuestar con su propio proyecto. La 
 
 > **Prototipo de [@xxAlizzamxx](https://github.com/xxAlizzamxx) para Reciclando Sonrisas.** Las operaciones del pitch se ejecutaron en Stellar Testnet. La organización, los documentos, los certificados y los resultados son ejemplos ficticios. El millón de pesos representa 100 USDC de prueba a una escala ilustrativa. No se recauda dinero real.
 
+## Cómo funciona Renova Ritmo
+
+| Quién | Qué hace | Qué cambia |
+| --- | --- | --- |
+| Organización | Registra su perfil, RUT, Cámara de Comercio y aval. Formula la meta, el presupuesto y los entregables. | Cada hito tiene un importe y una prueba esperada. |
+| Escuela Renova | Aplica un diagnóstico, tres prácticas sobre el proyecto y una evaluación final. Con consentimiento, el Coach de Gemini propone mejoras. | La organización solicita el Sello Renova. |
+| Fundación | Revisa la formación y los documentos. Puede devolver la solicitud o aprobarla. | La nueva versión registra el [aval en Stellar](#sello-renova-verificable-en-stellar-testnet). Si se retira antes de publicar o cambia el plan, la app bloquea la publicación. |
+| Organización | Publica el proyecto avalado. | La app comprueba el sello y crea un escrow de Trustless Work con pagos independientes en Testnet. |
+| Donante | Elige una campaña, verifica sus datos de prueba y confirma el aporte. | Una alerta detiene el aporte para revisión humana. El dinero confirmado queda bajo custodia del contrato. |
+| Organización | Presenta una foto con el código del hito o una factura. | Se comprueban duplicados por SHA-256. El semáforo muestra inconsistencias y, con permiso, usa Gemini. Los archivos permanecen fuera de Stellar. |
+| Fundación y Tesorería | La Fundación aprueba la evidencia y Tesorería firma el desembolso. | La aprobación por sí sola no mueve fondos. Si el sonido llega primero se liberan 25 de 100 USDC y quedan 75 para los demás hitos. |
+| Donante | En **Mi impacto** consulta comprobantes y resultados validados. Puede pedir un certificado de prueba. | La [auditoría pública](#auditoría-pública-del-video) permite comparar el historial con Stellar sin instalar una billetera. |
+
+La Fundación decide si el soporte acredita una entrega. Stellar permite comprobar la huella y los movimientos. En la demo se cambia de rol y el servidor administra las cuentas de prueba. El sello verificable se incorporó después del video y tiene su propio ensayo.
+
 ## Guía para el jurado
 
 | En el video | Qué probar | Qué comprobar |
@@ -40,7 +55,7 @@ El colectivo recibió **99,7 USDC** y la comisión del contrato sumó **0,3 USDC
 
 En **Mi impacto → Consultar evidencias y pagos → Equipo de sonido**, abre **Consultar evidencia → Comprobar archivo**. Renova compara el SHA-256 del archivo con la huella registrada. **Ver pago** abre la operación en el explorador. La Fundación sigue siendo responsable de verificar la entrega física.
 
-**Dos ensayos distintos.** Los enlaces de la tabla corresponden al video final. GitHub Pages, el recorrido local y el [informe descargable](https://github.com/xxAlizzamxx/RenovaRitmo/raw/refs/heads/main/demo/ensayo-rest.html) reproducen [otro ensayo en Testnet](#resultado-comprobable-en-testnet) con el mismo presupuesto y orden de pagos. Por eso cambian las direcciones y los identificadores. La demo pública es de consulta. Para escribir datos usa la aplicación local.
+**Dos ensayos distintos.** Los enlaces de la tabla corresponden al video final. GitHub Pages, el recorrido local y el [informe descargable](https://github.com/xxAlizzamxx/RenovaRitmo/raw/refs/heads/main/demo/ensayo-rest.html) reproducen [otro ensayo en Testnet](#resultado-comprobable-en-testnet) con el mismo presupuesto y orden de pagos. Por eso cambian las direcciones y los identificadores. La demo pública es de consulta. Para escribir datos usa la aplicación local o el [servidor por invitación](INVITACIONES.md).
 
 ## Ensayar los tres perfiles en una sola sesión
 
