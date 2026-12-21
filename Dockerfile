@@ -7,6 +7,8 @@ COPY scripts/invitados.js scripts/
 COPY lib/ lib/
 COPY public/ public/
 COPY contract/trustless-testnet.json contract/
-COPY demo/ demo/
+COPY demo/Ensayo-*.pdf demo/ensayo-*.html demo/ensayo-*.json demo/sello.json demo/audit.json demo/
+USER node
+EXPOSE 7860
 ENV NODE_ENV=production
 CMD ["node", "scripts/invitados.js"]

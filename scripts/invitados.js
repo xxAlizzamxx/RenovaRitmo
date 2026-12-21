@@ -7,14 +7,16 @@ import { mkdirSync } from "node:fs";
 import { resolve } from "node:path";
 
 const config = process.env;
-const port = Number(config.PORT || 4280);
+const port = Number(config.PORT || (config.SPACE_HOST ? 7860 : 4280));
 const hosted = Boolean(config.RAILWAY_SERVICE_ID);
-const origin = config.RENOVA_ORIGIN ||
+const origin = config.RENOVA_ORIGIN || (config.SPACE_HOST && "https://" + config.SPACE_HOST) ||
   (config.RAILWAY_PUBLIC_DOMAIN ? "https://" + config.RAILWAY_PUBLIC_DOMAIN : "http://127.0.0.1:" + port);
 const url = new URL(origin);
 const local = origin === "http://127.0.0.1:" + port;
 if (!local && (url.protocol !== "https:" || url.origin !== origin))
   throw Error("RENOVA_ORIGIN requiere un origen HTTPS sin ruta");
+if (config.SPACE_HOST && (local || config.RENOVA_DATA !== "/data"))
+  throw Error("Configura el almacenamiento privado de Spaces en /data.");
 if (hosted && (local || !config.RAILWAY_VOLUME_MOUNT_PATH ||
     resolve(config.RENOVA_DATA || "") !== resolve(config.RAILWAY_VOLUME_MOUNT_PATH)))
   throw Error("Railway requiere dominio público y RENOVA_DATA en el volumen persistente.");
