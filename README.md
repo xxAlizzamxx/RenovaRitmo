@@ -6,7 +6,7 @@ En el reto Renova de Bloque Solidario, Reciclando Sonrisas plantea el caso de un
 
 En Renova Ritmo, el colectivo aprende a presupuestar con su propio proyecto. La Fundación lo habilita con el Sello Renova. El contrato de **Trustless Work Multi-Release en Stellar Testnet** permite pagar primero el sonido y mantener el resto en custodia. El donante puede contrastar la evidencia y el pago.
 
-[Abrir la demo pública](https://xxalizzamxx.github.io/RenovaRitmo/) · [Recorrer los 15 pasos](https://xxalizzamxx.github.io/RenovaRitmo/recorrido.html) · [Consultar el contrato del pitch](https://stellar.expert/explorer/testnet/contract/CBJTX46A5QDPXBQ5FVCAPDHSPLOBSC7X4U2JU3LKFR53GASOLWNBO365) · [Instalar la app](#inicio-rápido) · [Abrir la app en vivo (Render)](https://renova-ritmo.onrender.com) · [Abrir la demo pública](https://xxalizzamxx.github.io/RenovaRitmo/) · [Recorrer los 15 pasos](https://xxalizzamxx.github.io/RenovaRitmo/recorrido.html) · [Consultar el contrato del pitch](https://stellar.expert/explorer/testnet/contract/CBJTX46A5QDPXBQ5FVCAPDHSPLOBSC7X4U2JU3LKFR53GASOLWNBO365) · [Instalar la app](#inicio-rápido)
+[Abrir la demo pública](https://xxalizzamxx.github.io/RenovaRitmo/) · [Recorrer los 15 pasos](https://xxalizzamxx.github.io/RenovaRitmo/recorrido.html) · [Consultar el contrato del pitch](https://stellar.expert/explorer/testnet/contract/CBJTX46A5QDPXBQ5FVCAPDHSPLOBSC7X4U2JU3LKFR53GASOLWNBO365) · [Instalar la app](#inicio-rápido) · [Abrir la app en vivo (Render)](https://renova-ritmo.onrender.com) 
 
 ## Prueba completa por invitación
 
