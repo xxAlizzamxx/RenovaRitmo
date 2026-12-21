@@ -1,3 +1,4 @@
+import { restore, checkpoint } from "../lib/storage.js";
 import { sealPage } from "../lib/seal-page.js";
 import { pitchPage, auditPolicy } from "../lib/public-audit.js";
 import { createServer, request } from "node:http";
@@ -7,9 +8,10 @@ import { mkdirSync } from "node:fs";
 import { resolve } from "node:path";
 
 const config = process.env;
+if (config.RENDER && !config.DATABASE_URL) throw Error("Render requiere PostgreSQL");
 const port = Number(config.PORT || (config.SPACE_HOST ? 7860 : 4280));
 const hosted = Boolean(config.RAILWAY_SERVICE_ID);
-const origin = config.RENOVA_ORIGIN || (config.SPACE_HOST && "https://" + config.SPACE_HOST) ||
+const origin = config.RENOVA_ORIGIN || config.RENDER_EXTERNAL_URL || (config.SPACE_HOST && "https://" + config.SPACE_HOST) ||
   (config.RAILWAY_PUBLIC_DOMAIN ? "https://" + config.RAILWAY_PUBLIC_DOMAIN : "http://127.0.0.1:" + port);
 const url = new URL(origin);
 const local = origin === "http://127.0.0.1:" + port;
@@ -42,9 +44,13 @@ const cookie = local ? "renova_dev" : "__Host-renova";
 const sessions = new Map(),
   workers = new Map();
 function worker(id) {
-  if (workers.has(id)) return workers.get(id);
+  if (!workers.has(id)) workers.set(id, launch(id).catch(e => {workers.delete(id); throw e;}));
+  return workers.get(id);
+}
+async function launch(id) {
   const cwd = resolve(config.RENOVA_DATA || ".local/invitados", id);
   mkdirSync(cwd, { recursive: true, mode: 0o700 });
+  await restore(id, cwd);
   const secret = randomBytes(32).toString("hex");
   const env = { PORT: "0", RENOVA_WORKER: secret, TRUSTLESS_WORK_REST: "on" };
   for (const key of [
@@ -67,7 +73,7 @@ function worker(id) {
     const timer = setTimeout(() => child.kill(), 20000);
     child.once("message", (port) => {
       clearTimeout(timer);
-      done({ port, secret });
+      done({ port, secret, cwd });
     });
     const stop = () => {
       clearTimeout(timer);
@@ -77,8 +83,9 @@ function worker(id) {
     child.once("error", stop);
     child.once("exit", stop);
   });
-  workers.set(id, ready);
-  return ready;
+  const worker = await ready;
+  try { await checkpoint(id, cwd); } catch (error) { child.kill(); throw error; }
+  return worker;
 }
 const form = `<!doctype html><html lang="es"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Renova Ritmo · Jurado</title>
 <style>body{font:17px/1.5 system-ui;background:#f5f8f1;color:#123f34;margin:6vh auto;max-width:460px;padding:20px}main{background:white;padding:7%;border-radius:24px}h1{line-height:1.1}input,button{display:block;box-sizing:border-box;width:100%;padding:14px;margin:12px 0;border-radius:12px;border:1px solid #588276;font:inherit}button{background:#075a43;color:white;cursor:pointer}</style>
@@ -198,7 +205,11 @@ const gateway = createServer(async (req, res) => {
           "content-type": req.headers["content-type"] || "",
         },
       },
-      (r) => {
+      async (r) => {
+        if (post) {
+          try { await checkpoint(s.id, w.cwd); }
+          catch { r.resume(); return end(503, JSON.stringify({ error: "Guardado no confirmado. Revisa el historial antes de repetir." }), "application/json"); }
+        }
         for (const name of [
           "content-type",
           "content-security-policy",
