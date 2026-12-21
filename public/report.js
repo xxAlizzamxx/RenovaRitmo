@@ -61,6 +61,20 @@ function verifyReport() {
   });
   document.querySelector("#check").onclick = async function () {
     const result = document.querySelector("#result");
+    const table = document.querySelector("#comparison");
+    table.replaceChildren();
+    table.hidden = true;
+    const checks = [];
+    const fmt = (n) => (n / 1e7).toLocaleString("es-CO", { maximumFractionDigits: 7 });
+    const compare = (label, expected, actual) => {
+      const row = table.insertRow();
+      const ok = expected === actual;
+      for (const value of [label, fmt(expected), fmt(actual), ok ? "✓ Igual" : "Diferencia"])
+        row.insertCell().textContent = value;
+      if (!ok) row.className = "bad";
+      table.hidden = false;
+      if (!ok) throw Error("invalid");
+    };
     this.disabled = true;
     result.textContent = "Consultando Horizon en Stellar Testnet…";
     result.className = "";
@@ -90,7 +104,17 @@ function verifyReport() {
           throw Error("invalid");
         return op;
       }
+      const audit = this.dataset;
+      if (audit.deploy) {
+        const creation = await operation(audit.deploy);
+        if (creation.parameters[0].value !== audit.factory ||
+            method(creation) !== "tw_new_multi_release_escrow" ||
+            creation.source_account !== audit.approver) throw Error("invalid");
+      }
+      let income = 0, netPaid = 0, fees = 0;
+      const stroops = (m) => Math.round(Number(m.amount) * 1e7);
       for (const row of rows) {
+        result.textContent = "Consultando Stellar Testnet · " + hashes.size + " operaciones leídas…";
         const {
           tx,
           amount,
@@ -103,6 +127,8 @@ function verifyReport() {
         } = row.dataset;
         const op = await operation(tx);
         if (this.dataset.provider === "trustless-work-v1") {
+          if (audit.target && op.parameters[0].value !== audit.target)
+            throw Error("invalid");
           const moves = op.asset_balance_changes;
           if (
             !moves?.length ||
@@ -126,6 +152,7 @@ function verifyReport() {
               moves[0].amount !== (Number(amount) / 10000).toFixed(7)
             )
               throw Error("invalid");
+            income += stroops(moves[0]);
             raised += Number(amount);
             continue;
           }
@@ -157,6 +184,12 @@ function verifyReport() {
             !(BigInt(e.id) < BigInt(a.id) && BigInt(a.id) < BigInt(op.id))
           )
             throw Error("invalid");
+          if (audit.approver && (a.source_account !== audit.approver ||
+              op.source_account !== audit.treasury || audit.approver === audit.treasury ||
+              e.source_account !== receiver)) throw Error("invalid");
+          netPaid += stroops(net);
+          fees += stroops(commission);
+          checks.push(["Hito " + (Number(index) + 1), Number(amount) * 1000, stroops(net) + stroops(commission)]);
           checkUpdate(e.parameters[2].value, digest, Number(index));
           paid += Number(amount);
           continue;
@@ -200,6 +233,13 @@ function verifyReport() {
         paid !== Number(this.dataset.paid)
       )
         throw Error("invalid");
+      if (audit.provider === "trustless-work-v1") {
+        compare("Aportes", Number(audit.raised) * 1000, income);
+        for (const check of checks) compare(...check);
+        compare("Comisión", Number(audit.paid) * 3, fees);
+        compare("Neto", Number(audit.paid) * 997, netPaid);
+        compare("Saldo calculado", (Number(audit.raised) - Number(audit.paid)) * 1000, income - netPaid - fees);
+      }
       result.className = "good";
       result.textContent =
         "✓ Stellar confirmó los movimientos incluidos. Entraron " +
@@ -210,7 +250,8 @@ function verifyReport() {
         paid / 10000 +
         " " +
         unit +
-        ".";
+        ". " + hashes.size + " operaciones · " + new Date().toLocaleString("es-CO", {timeZone: "America/Bogota"}) + " (Bogotá)." +
+        (checks.length && audit.approver ? " Huellas, aprobaciones y cuentas de pago verificadas." : "");
     } catch (e) {
       result.className = "bad";
       result.textContent =
@@ -224,7 +265,7 @@ function verifyReport() {
     }
   };
 }
-export function report(p) {
+export function report(p, audit = {}) {
   const unit = p.asset === "USDC" ? "USDC" : "XLM";
   const esc = (v) =>
     String(v)
@@ -290,6 +331,9 @@ export function report(p) {
   button:disabled{opacity:.6}label,output{display:block;margin:15px 0 0;font-weight:700}
   input{display:block;margin:8px 0;max-width:100%}
   .bad{color:#b32613}article .good{color:#a8ffd7}article .bad{color:#ffc0ae}
+  .scroll{overflow-x:auto}table{width:100%;border-collapse:collapse;font-size:14px;text-align:right}
+  td,th{padding:10px 5px;border-bottom:1px solid #ffffff40}td:first-child,th:first-child{text-align:left}
+  tbody tr:last-child{font-weight:bold;color:#ffdf91}article tr.bad{color:#ffc0ae}
   @media(max-width:540px){article,section{padding:19px}.line{gap:16px}main{margin:20px auto}}
   @media print{button,label,input{display:none}article,section{break-inside:avoid}article,article a,article p{color:#12382d}}
   </style><main>
@@ -299,9 +343,11 @@ export function report(p) {
   <article><div class="line">${["Recaudado", "Liberado", "En custodia"].map((v, i) => `<div>${v}<strong>${money([p.raised, p.paid, p.raised - p.paid][i])}</strong></div>`).join("")}</div>
   ${multi ? `<b>Trustless Work · Multi-Release V1</b><p>El monto liberado incluye la comisión de prueba del 0,3 %. Neto recibido · ${(p.paid * 997) / 1e7} ${unit}.</p>` : ""}
   <p>Valores ilustrativos en COP. Cada ${unit} de prueba representa 10.000 COP.</p>
-  <button id="check" data-unit="${unit}" data-provider="${esc(p.provider || "renova")}" data-raised="${p.raised}" data-paid="${p.paid}">Verificar movimientos en Stellar</button>
+  ${audit.deploy ? tx(audit.deploy,"Ver creación del contrato") + "<p></p>" : ""}
+  <button id="check" data-target="${esc(audit.target || "")}" data-factory="${esc(audit.factoryXdr || "")}" data-deploy="${esc(audit.deploy || "")}" data-approver="${esc(p.approver || "")}" data-treasury="${esc(p.releaseSigner || "")}" data-unit="${unit}" data-provider="${esc(p.provider || "renova")}" data-raised="${p.raised}" data-paid="${p.paid}">${audit.target ? "Auditar en Stellar" : "Verificar movimientos en Stellar"}</button>
   <output id="result" role="status"></output>
-  <p>Este informe refleja la fecha de descarga. La consulta contrasta los aportes, pagos y huellas de aprobación incluidos con el historial de Stellar.</p>
+  <div class="scroll"><table><thead><tr><th>${unit}</th><th>Renova</th><th>Stellar</th><th>Estado</th></tr></thead><tbody id="comparison" hidden></tbody></table></div>
+  <p>Consulta pública sin billetera. El saldo se calcula con los aportes y pagos incluidos en este informe. No incluye movimientos externos ni posteriores. Las huellas permiten comparar archivos, no certificar su contenido.</p>
   <a href="https://stellar.expert/explorer/testnet/contract/${esc(p.id)}" target="_blank" rel="noreferrer">Abrir contrato ↗</a><code id="contract">${esc(p.id)}</code></article>
   <h2>Hitos de pago</h2>${rows}<h2>Aportes</h2><section>${donations || "Aún no se han registrado aportes."}</section>
   <small>Prototipo para Bloque Solidario · Sin dinero real ni validez tributaria.</small>

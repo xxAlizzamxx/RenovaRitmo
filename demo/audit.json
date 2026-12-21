@@ -1,0 +1,54 @@
+{
+  "pitch": {
+    "id": "CBJTX46A5QDPXBQ5FVCAPDHSPLOBSC7X4U2JU3LKFR53GASOLWNBO365",
+    "deploy": "11e5c8175fa6e9a2a4c435a6839a71d6f8e18b3e27ea9030471e16a6aafea26d",
+    "factoryXdr": "AAAAEgAAAAEzl0ilbCEhuW95m9CNE2NkvKJ3tyX69RJnSADqZwj+XQ==",
+    "approver": "GDTP7V3CHKGWLLQ57HGOGPOV55BB5E6L5I6BN2K6SYYYRPRFAASGFMKG",
+    "releaseSigner": "GDJFDWZEYZOC4WVZYXUURWZBJPL5REZV3RREJNFK5QCL7AOYNWNDUJHU",
+    "receiver": "GCVOH5VMK6N65O3IMQ5354QKMLJNH6CVV2MVWXXZSAXHLJZP5UGZVEBY",
+    "feeAddress": "GA6KH5VWPCHBOEF63X57SPX6T4H366YFFKKGCVDBTXT2N7JVL6PJCK7G",
+    "log": [
+      {
+        "hash": "cea5d397bfb26f60f5a83c97dbae56cb4d461cc3765fdc5da406d5db9ea0aab6",
+        "date": "2026-12-20T21:40:31Z",
+        "donation": true,
+        "amount": 1000000
+      }
+    ],
+    "steps": [
+      {
+        "title": "Tambores",
+        "deliverable": "",
+        "amount": 500000,
+        "submitted": "2e9e6b2415f2d6ed8ff160ead26c3ad2fb2251a2a0bd14e3aee2c24488fbdfdf",
+        "approved": "f2ca08a32097a4506d2c983898ba5107b3a65bf5c11ba400e022aeb9aeb6d69a",
+        "released": "a2e89f1d3f47f58e7be7d60047538b5d089dc13762a5a0912a901d2045dcc295",
+        "digest": "a5fafb52cfe240517ab096af26bd82e11603918e33b6bee4ffe4f1d286737496"
+      },
+      {
+        "title": "Equipo de sonido",
+        "deliverable": "",
+        "amount": 250000,
+        "submitted": "b154fe1327a2cc730b8a649789e1fa27b13db9f57e74c27b330d675836aa7b35",
+        "approved": "06646776694dfb9781a1590056cdf9e7958593ecbfcd25c8f6ed56f538f7f92d",
+        "released": "15190dcae162a536754ba40a50648c7c416d40244f0fa062275c8fa4da75618a",
+        "digest": "249709f68f081dd3316542922c94e2351540a1254e36716a56ce9af7970b14e2"
+      },
+      {
+        "title": "Jornada comunitaria",
+        "deliverable": "",
+        "amount": 250000,
+        "submitted": "241418eef77e4ee15376ed93a879df4ed3504537f5e3cac18551aee039d9bd40",
+        "approved": "80e682707c9636247d435705338cbc209596659f66d6cd80d0162dcf7af111d0",
+        "released": "e44b7c0f9d45dffb65c5f662f3d3f853ddfff18a747803ce13ec3a072e6006d9",
+        "digest": "2cbbcb601ae14f7789f992aec04e81b0a4f51f3b6512755e94ef4016cccf57ed"
+      }
+    ]
+  },
+  "replay": {
+    "approver": "GCCTXBV24JZ6TQHWLCUPRWYBAL7TAU65NO7INT7QLOEWIH65P4JFGYSY",
+    "releaseSigner": "GAE46BXYP2S6RT6VNMD7IHGEQLJG3DP34NKJNASUXHG4KGQ63DEEW3SK",
+    "receiver": "GBHDV7AK3DJFXJPPTJ3S7JSZXXX6ETTDBI7STM33C6OP73TILR4HFDBI",
+    "feeAddress": "GA6KH5VWPCHBOEF63X57SPX6T4H366YFFKKGCVDBTXT2N7JVL6PJCK7G"
+  }
+}
