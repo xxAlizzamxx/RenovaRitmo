@@ -6,7 +6,20 @@ En el reto Renova de Bloque Solidario, Reciclando Sonrisas plantea el caso de un
 
 En Renova Ritmo, el colectivo aprende a presupuestar con su propio proyecto. La Fundación lo habilita con el Sello Renova. El contrato de **Trustless Work Multi-Release en Stellar Testnet** permite pagar primero el sonido y mantener el resto en custodia. El donante puede contrastar la evidencia y el pago.
 
-[Abrir la demo pública](https://xxalizzamxx.github.io/RenovaRitmo/) · [Recorrer los 15 pasos](https://xxalizzamxx.github.io/RenovaRitmo/recorrido.html) · [Consultar el contrato del pitch](https://stellar.expert/explorer/testnet/contract/CBJTX46A5QDPXBQ5FVCAPDHSPLOBSC7X4U2JU3LKFR53GASOLWNBO365) · [Instalar la app](#inicio-rápido)
+[Abrir la demo pública](https://xxalizzamxx.github.io/RenovaRitmo/) · [Recorrer los 15 pasos](https://xxalizzamxx.github.io/RenovaRitmo/recorrido.html) · [Consultar el contrato del pitch](https://stellar.expert/explorer/testnet/contract/CBJTX46A5QDPXBQ5FVCAPDHSPLOBSC7X4U2JU3LKFR53GASOLWNBO365) · [Instalar la app](#inicio-rápido) [Abrir la app en vivo (Render)](https://renova-ritmo.onrender.com) · [Abrir la demo pública](https://xxalizzamxx.github.io/RenovaRitmo/) · [Recorrer los 15 pasos](https://xxalizzamxx.github.io/RenovaRitmo/recorrido.html) · [Consultar el contrato del pitch](https://stellar.expert/explorer/testnet/contract/CBJTX46A5QDPXBQ5FVCAPDHSPLOBSC7X4U2JU3LKFR53GASOLWNBO365) · [Instalar la app](#inicio-rápido)
+
+## Prueba completa por invitación
+
+La versión desplegada en Render permite probar el recorrido completo con datos ficticios y operaciones reales en **Stellar Testnet**:
+
+- **App en vivo:** https://renova-ritmo.onrender.com
+- **Invitación del jurado (temporal):** `9_ERmn_tHJyktILApJZtjXhZDn6lMB3iLDw1TNhW-LA`
+- **Consulta pública sin invitación ni billetera:**
+  - [Auditoría del caso del video en Stellar](https://renova-ritmo.onrender.com/auditoria.html)
+  - [Verificación del Sello Renova de ejemplo](https://renova-ritmo.onrender.com/sello.html)
+
+> **Nota para el jurado:** usa únicamente datos y archivos ficticios. El código de invitación permite **1 sesión activa a la vez**; si otra persona entra con el mismo código, se cerrará la sesión anterior. Este acceso es temporal para la evaluación del hackathon y se rotará al finalizar la premiación.
+
 
 > **Prototipo de [@xxAlizzamxx](https://github.com/xxAlizzamxx) para Reciclando Sonrisas.** Las operaciones del pitch se ejecutaron en Stellar Testnet. La organización, los documentos, los certificados y los resultados son ejemplos ficticios. El millón de pesos representa 100 USDC de prueba a una escala ilustrativa. No se recauda dinero real.
 
