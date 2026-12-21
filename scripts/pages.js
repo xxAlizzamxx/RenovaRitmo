@@ -1,3 +1,4 @@
+import { sealPage } from "../lib/seal-page.js";
 import { pitchPage, replayPage } from "../lib/public-audit.js";
 import { relative, join } from "node:path";
 import {
@@ -159,6 +160,7 @@ for (const name of ["bricolage-grotesque", "dm-sans"])
 copy("node_modules/lucide-static/sprite.svg", "icons.svg");
 copy("demo/ensayo-rest.html", "informe.html");
 write("auditoria.html", pitchPage());
+write("sello.html", sealPage());
 write("auditoria-ensayo.html", replayPage(project));
 write("style.css", read("public/style.css") + "\n" + read("public/pages.css"));
 write(
@@ -168,7 +170,7 @@ write(
     .replaceAll('="/', '="./')
     .replace(
       "<header>",
-      '<div class="siteNotice">Demo pública · Datos de prueba · Sin nuevas transacciones <a href="./auditoria.html">Auditar el video ↗</a></div><header>',
+      '<div class="siteNotice">Demo pública · Datos de prueba · Sin nuevas transacciones <a href="./auditoria.html">Auditar el video ↗</a> <a href="./sello.html">Sello de ejemplo ↗</a></div><header>',
     )
     .replace(
       "Prototipo para Reciclando Sonrisas",

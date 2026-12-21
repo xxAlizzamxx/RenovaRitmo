@@ -231,6 +231,14 @@ function historyView() {
     )
     .join("");
 }
+function sealLink(project, admin = false) {
+  if (!project.credential) return admin && project.sealed && !project.id
+    ? btn("anchorSeal", "Registrar sello local en Stellar") : "";
+  const link = '<a class="outline mini" target="_blank" rel="noopener" href="/sello?key=' +
+    encodeURIComponent(project.key) + '">' + (project.credential.revoked ? "Consultar sello retirado" : "Verificar Sello Renova en Stellar ↗") + "</a>";
+  return link + (admin && project.sealed && !project.id
+    ? btn("revokeSeal", "Retirar sello antes de publicar", "outline") : "");
+}
 function auditLink(project) {
   if (!project.id) return "";
   const url = showcase ? "./auditoria-ensayo.html" : "/auditoria?key=" + encodeURIComponent(project.key);
@@ -244,7 +252,7 @@ function balance() {
  <div class="line"><b class="dot held">En custodia</b><strong>${cop(p.raised - p.paid)} COP</strong></div>
  ${multi() ? (p.paid < p.goal ? forecast(p.goal) : "") + (p.paid ? twSummary() : "") : ""}
  ${showcase ? "" : btn("verify", icon("scan-line") + "Consultar contrato", "outline")}
- ${auditLink(p)}
+ ${sealLink(p)}${auditLink(p)}
  <a class="mini" style="justify-content:center" href="${showcase ? "./informe.html" : "/report?key=" + p.key}" download>${icon("download")}Descargar informe verificable</a>
  </aside>`;
 }
@@ -446,7 +454,7 @@ function route() {
  <div class="box stack" id="orgProfile"><div class="line wraprow"><h2>Mi perfil</h2>${!locked ? btn("identity", p.org ? "Editar" : "Completar", "text") : ""}</div>${bio()}${p.org ? btn("portfolio", icon("download") + "Ver portafolio", "outline") : ""}</div>
  <div class="box stack" id="orgPlan"><div class="line wraprow"><h2>Plan de campaña</h2>${!locked ? btn("publish", p.plan ? "Editar plan" : "Crear plan", "text") : ""}</div>${p.plan ? `<details class="planPreview"><summary>${esc(p.plan.title)} · ${cop(p.plan.goal)} COP</summary><div class="stack">${outlinePlan()}</div></details>` : "<p>Define qué cambiará en tu comunidad y cuánto cuesta cada entrega.</p>"}</div>
  ${classroom()}${documents()}
- <section id="orgSeal" class="box stack"><h2>${icon("badge-check")} Sello Renova</h2><p>${p.sealed ? "Reciclando Sonrisas aprobó tu solicitud." : p.requested ? "Tu perfil y tu plan están protegidos durante la revisión." : "Completa tu perfil, el plan, las tres prácticas y los tres documentos. La fundación revisará tu solicitud."}</p>${!locked && ready ? btn("requestSeal", "Solicitar revisión") : ""}</section></section>`;
+ <section id="orgSeal" class="box stack"><h2>${icon("badge-check")} Sello Renova</h2><p>${p.sealed ? "Reciclando Sonrisas aprobó tu solicitud." : p.requested ? "Tu perfil y tu plan están protegidos durante la revisión." : "Completa tu perfil, el plan, las tres prácticas y los tres documentos. La fundación revisará tu solicitud."}</p>${sealLink(p)}${!locked && ready ? btn("requestSeal", "Solicitar revisión") : ""}</section></section>`;
 }
 function application() {
   if (!p.requested)
@@ -658,7 +666,7 @@ function detailBody(r) {
   switch (r.area) {
     case "orgs":
       if (p.requested && !p.sealed) return application();
-      return `<section class="box stack">${bio()}${p.feedback ? "<p>" + esc(p.feedback) + "</p>" : ""}${p.id ? btn("panel:campaigns/" + p.key, "Ver campaña") : outlinePlan() || "<p>Sin plan publicado.</p>"}</section>${p.org ? documents(true) : ""}${(p.work || p.learning) && p.plan ? classroom() : ""}`;
+      return `<section class="box stack">${bio()}${sealLink(p, true)}${p.feedback ? "<p>" + esc(p.feedback) + "</p>" : ""}${p.id ? btn("panel:campaigns/" + p.key, "Ver campaña") : outlinePlan() || "<p>Sin plan publicado.</p>"}</section>${p.org ? documents(true) : ""}${(p.work || p.learning) && p.plan ? classroom() : ""}`;
     case "campaigns":
       return `<div class="box stack"><p>${esc(p.story)}</p>${milestones(p)}${btn("panel:orgs/" + p.key, esc(p.name) + " · Ver organización", "text")}</div>${balance()}<h2>Hitos y entregables</h2>${p.steps.map((h, j) => `<section class="box stack"><h3>${j + 1}. ${esc(h.title)} · ${cop(h.amount)}</h3><p>${esc(h.deliverable)}</p>${h.digest || h.note ? btn("panel:proofs/" + p.key + "/" + j, "Ver evidencia", "outline") : badge("Sin evidencia", "gray")}</section>`).join("")}<h2>Operaciones</h2>${historyView()}`;
     case "results":
@@ -1415,11 +1423,16 @@ async function perform(action, b) {
     case "downloadDoc":
       form(files[k][0], action, localPin, "Descargar archivo");
       break;
+    case "anchorSeal":
+    case "revokeSeal":
+      form(action === "anchorSeal" ? "Registrar en Stellar" : "Retirar Sello Renova", action,
+        "<p>Se firmará una operación en Testnet. Sin un sello vigente la campaña no podrá publicarse.</p>" + localPin, "Confirmar en Testnet");
+      break;
     case "seal":
       form(
         "Otorgar Sello Renova",
         action,
-        '<label class="choice"><input type="checkbox" name="checked" required>Revisé el perfil, los documentos y las prácticas de esta organización.</label>' +
+        '<label class="choice"><input type="checkbox" name="checked" required>Revisé el perfil, los documentos y las prácticas de esta organización.</label><p>Se registrarán un identificador aleatorio y una huella en Stellar Testnet. Los documentos permanecen privados.</p>' +
           localPin,
         "Confirmar sello",
       );
@@ -1435,7 +1448,7 @@ async function perform(action, b) {
       break;
 
     case "sealInfo":
-      modal("Sello Renova", profile());
+      modal("Sello Renova", profile() + sealLink(p));
       break;
     case "publish":
     case "sample": {
@@ -1872,19 +1885,19 @@ dialog.addEventListener("submit", (e) => {
       notice("Documento recibido en el servidor de prueba.");
       return;
     }
-    if (["requestSeal", "seal", "returnSeal"].includes(action)) {
-      await post({ ...d, action });
+    if (["requestSeal", "seal", "returnSeal", "anchorSeal", "revokeSeal"].includes(action)) {
+      await post({ ...d, action, stellar: "on" });
       if (page === "foundation") goto(page, false, "orgs");
       else goto(page);
       if (action === "seal") {
-        modal("Sello Renova otorgado", btn("panel:orgs", "Ver organizaciones"));
+        modal("Sello Renova otorgado", sealLink(p) + btn("panel:orgs", "Ver organizaciones"));
         celebrate(
           "¡Publicación habilitada!",
           "La organización ya puede publicar su campaña.",
         );
       } else
         notice(
-          action === "requestSeal"
+          action === "revokeSeal" ? "Sello retirado en Stellar." : action === "anchorSeal" ? "Sello registrado en Stellar." : action === "requestSeal"
             ? "Solicitud enviada. Sigue su estado en Mi proyecto."
             : "Correcciones enviadas.",
         );

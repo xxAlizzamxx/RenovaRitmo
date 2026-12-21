@@ -1,3 +1,4 @@
+import { sealPage } from "./lib/seal-page.js";
 import { pitchPage, auditPage, auditPolicy } from "./lib/public-audit.js";
 import { manage, managementActions } from "./lib/management.js";
 import { learningKit } from "./lib/learning.js";
@@ -169,10 +170,13 @@ const app = createServer(async (req, res) => {
               ? JSON.parse(readFileSync("../ia-resultados.json", "utf8"))
               : undefined,
         });
-      if (path === "/auditoria" || path === "/auditoria.html") {
+      if (["/auditoria", "/auditoria.html", "/sello.html", "/sello"].includes(path)) {
         const project = projects.find((x) => x.key === url.searchParams.get("key"));
         if (path === "/auditoria") check(project?.id, "Esta campaña no tiene contrato.");
-        const html = path === "/auditoria" ? auditPage(project) : pitchPage();
+        if (path === "/sello") check(project?.credential?.tx, "Sello sin registrar.");
+        const html = path === "/sello.html" ? sealPage() :
+          path === "/sello" ? sealPage(project.credential) :
+          path === "/auditoria" ? auditPage(project) : pitchPage();
         res.writeHead(200, {
           "Content-Type": "text/html; charset=utf-8",
           "Content-Security-Policy": auditPolicy(html),
